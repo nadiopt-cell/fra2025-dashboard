@@ -93,7 +93,10 @@ test.describe('FRA 2025 dashboard smoke', () => {
     await open(page, 'overview');
     await expect(page.locator('h1')).toHaveText('Обзор');
     await expect(page.locator('[data-testid^="kpi-"]')).toHaveCount(6);
-    await expect(page.locator('[data-testid="kpi-forestArea"]')).toContainText(/4\s?140/);
+    const areaKpi = page.locator('[data-testid="kpi-forestArea"]');
+    await expect(areaKpi).toContainText(/4,14\s*млрд га/);
+    await expect(areaKpi).toContainText(/4\s?140\s*млн га/);
+    await expect(areaKpi).not.toContainText('4 140,22');
     await expect(page.locator('[data-testid="kpi-primary"]')).toContainText(/1\s?176/);
     await expect(page.locator('[data-testid="kpi-carbon"]')).toContainText(/713/);
     await expect.poll(async () => (await canvasReport(page)).count, { timeout: 10_000 }).toBeGreaterThanOrEqual(3);
@@ -104,6 +107,35 @@ test.describe('FRA 2025 dashboard smoke', () => {
     for (const u of dataRequests) {
       expect(new URL(u).pathname.startsWith(`${BASE}data/`), `unexpected data URL ${u}`).toBeTruthy();
     }
+    expect(errors, errors.join('\n')).toEqual([]);
+  });
+
+  test('units: world forest area is shown as 4.14 billion ha (4 140 million ha), not 4 140 billion ha', async ({ page }) => {
+    const { errors } = trackErrors(page);
+    await open(page, 'overview', 'lang=ru&excl_ru=0&theme=light');
+    const heroRu = await page.locator('section.hero-grain').innerText();
+    expect(heroRu).toMatch(/4,14\s*млрд га лесов/);
+    expect(heroRu).not.toContain('4 140,22');
+    const kpiRu = await page.locator('[data-testid="kpi-forestArea"]').innerText();
+    expect(kpiRu).toMatch(/4,14\s*млрд га/);
+    expect(kpiRu).toMatch(/4\s?140\s*млн га/);
+    expect(kpiRu).not.toContain('4 140,22');
+    // other headlines keep their scales: carbon 713,91 billion t = 713 908 million t; primary 1 176,14 million ha
+    expect(await page.locator('[data-testid="kpi-carbon"]').innerText()).toMatch(/713,91\s*млрд т/);
+    expect(await page.locator('[data-testid="kpi-primary"]').innerText()).toMatch(/1\s?176,14\s*млн га/);
+    // methodology viewer keeps source units: Table 5 world 2025 = 4 140 216.5 thousand ha = 1000 ha header
+    const bodyRu = await page.locator('body').innerText();
+    expect(bodyRu).not.toMatch(/4\s?140,22\s*млрд/);
+
+    await page.locator('[data-testid="lang-en"]').click();
+    await expect(page.locator('h1')).toHaveText('Overview');
+    const heroEn = await page.locator('section.hero-grain').innerText();
+    expect(heroEn).toMatch(/4\.14\s*bn ha of forest/);
+    expect(heroEn).not.toContain('4,140.22');
+    const kpiEn = await page.locator('[data-testid="kpi-forestArea"]').innerText();
+    expect(kpiEn).toMatch(/4\.14\s*bn ha/);
+    expect(kpiEn).toMatch(/4,140 million ha/);
+    expect(kpiEn).not.toContain('4,140.22');
     expect(errors, errors.join('\n')).toEqual([]);
   });
 

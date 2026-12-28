@@ -79,7 +79,7 @@
  "kpi": {
   "forestArea": {
    "label": "Forest area",
-   "sub": "32% of land · 0.50 ha per person"
+   "sub": "{{mlnHa}} million ha · 32% of land · 0.50 ha per person"
   },
   "forestShare": {
    "label": "Share of land",

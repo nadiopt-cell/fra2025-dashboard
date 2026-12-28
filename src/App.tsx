@@ -205,7 +205,7 @@ function Hero({ route, onAbout }: { route: Route; onAbout: () => void }) {
         </div>
         <div className="grid grid-cols-3 gap-2 sm:gap-3 shrink-0 lg:min-w-[360px]">
           <div className="rounded-xl bg-white/10 border border-white/15 px-3 py-2.5 backdrop-blur-sm">
-            <div className="tnum text-lg sm:text-xl font-semibold leading-none">{area ? fmtNum(area / 1000, lang, 2) : '—'}</div>
+            <div className="tnum text-lg sm:text-xl font-semibold leading-none">{area ? fmtNum(area / 1_000_000, lang, 2) : '—'}</div>
             <div className="mt-1 text-[10.5px] leading-tight text-white/70">{lang === 'ru' ? 'млрд га лесов' : 'bn ha of forest'}<br />2025</div>
           </div>
           <div className="rounded-xl bg-white/10 border border-white/15 px-3 py-2.5 backdrop-blur-sm">
