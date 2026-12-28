@@ -167,7 +167,7 @@ def main():
     check("fire domain shares sum to 100", sum(dom.values()), 100, 1)
 
     # --- 15. insects / diseases / weather 2020
-    for key, area, countries, share, tol in (("insects", 31441, 60, 49, 1.5), ("diseases", 6125, 47, 38, 1.5), ("weather", 3486, 48, 33, 1.5)):
+    for key, area, countries, share, tol in (("insects", 31441, 60, 49, 0.6), ("diseases", 6125, 47, 38, 0.6), ("weather", 3486, 48, 33, 0.6)):
         st = di["disturbances2020"][key]
         check(f"{key} 2020 area (1000 ha)", st["area"], area, 2)
         check_eq(f"{key} 2020 countries", st["countries"], countries)

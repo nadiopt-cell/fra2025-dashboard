@@ -268,7 +268,8 @@
   "shareOfWorld": "of world total",
   "revisionsTitle": "Caution: revised national estimates",
   "revisionsText": "Higher global estimates compared with previous FRA assessments reflect revised national inventories (Russian Federation, USA, Canada, Democratic Republic of the Congo and others). FAO filled gaps with estimates, so sums of country reports can be lower than the report totals.",
-  "coverageNote": "Global totals and regional series come from report tables (including FAO estimates); forest composition and special ecosystems are sums of country reports."
+  "coverageNote": "Global totals and regional series come from report tables (including FAO estimates); forest composition and special ecosystems are sums of country reports.",
+  "compBaseNote": "Shares use the total forest area of the region as the denominator (country data). Table 18 of the report divides by the forest area of reporting countries only (85% global coverage), so its primary forest shares are higher: e.g. 32% for Europe versus 29.9% here (and 3% versus 2.1% without the Russian Federation)."
  },
  "disturbances": {
   "fireTitle": "Area affected by fire, 2007–2019",
@@ -388,7 +389,9 @@
   "inclRu": "Europe",
   "exclRu": "Europe excl. RF",
   "coverageOwnership": "Private ownership subcategories: 140 countries, 55% of forest area; management rights: 182 countries, 94%.",
-  "trendOwnershipRightsNote": "1990–2020 series are calculated from FRA 2025 country data; country coverage varies by year."
+  "trendOwnershipRightsNote": "1990–2020 series are calculated from FRA 2025 country data; country coverage varies by year.",
+  "toggleBaseShort": "of total regional forest area",
+  "toggleBaseNote": "Shares are calculated from the total forest area of the region (FRA 2025 country data). Table 18 of the report shows higher values — 32% → 3% — because FAO divides by the forest area of reporting countries only: coverage is 95% for Europe and 73% for Europe excluding the Russian Federation."
  },
  "methodology": {
   "introTitle": "About the data and methods",

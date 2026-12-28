@@ -247,7 +247,7 @@ class Agg:
 
 
 def cov_block(countries, share, ref_year, source_table, page=None, note=None):
-    d = {"countries": int(countries), "share_of_forest_pct": r(share), "ref_year": ref_year, "source_table": source_table}
+    d = {"countries": int(countries), "share_of_forest_pct": round(float(share), 2), "ref_year": ref_year, "source_table": source_table}
     if page is not None:
         d["page"] = page
     if note:
@@ -672,10 +672,15 @@ def build_disturbances(src, agg):
         vals = [(fnum(row.get(y20)), row) for row in rows]
         vals_ok = [(v, row) for v, row in vals if v is not None]
         area = sum(v for v, _ in vals_ok)
-        fa_total = agg.s("1a_forestArea", 2025)
-        fa_rep = sum(fnum(row.get("forest area 2025")) or 0.0 for _, row in vals_ok)
-        status[key] = {"area": r(area), "countries": len(vals_ok), "share_of_forest_pct": pct(fa_rep, fa_total), "ref_year": 2020,
-                       "coverage": cov_block(len(vals_ok), pct(fa_rep, fa_total), 2020, {"insects": "Table 81", "diseases": "Table 83", "weather": "Table 85"}[key], 124 if key == "insects" else 125 if key == "diseases" else 126)}
+        # Coverage is the share of the global forest area in the reference year (2020) represented by
+        # reporting countries - this reproduces the FAO report figures (49%, 38%, 33% in Tables 81/83/85).
+        fa_total = agg.s("1a_forestArea", 2020)
+        rep_isos = {row["iso3"] for _, row in vals_ok}
+        fa_rep = sum(agg.val(row, "1a_forestArea") or 0.0 for row in agg.rows_by_year[2020] if row["iso3"] in rep_isos)
+        share20 = pct(fa_rep, fa_total, 2)
+        status[key] = {"area": r(area), "countries": len(vals_ok), "share_of_forest_pct": share20, "ref_year": 2020,
+                       "denominator_year": 2020,
+                       "coverage": cov_block(len(vals_ok), share20, 2020, {"insects": "Table 81", "diseases": "Table 83", "weather": "Table 85"}[key], 124 if key == "insects" else 125 if key == "diseases" else 126, note="Share of global forest area in 2020 represented by reporting countries")}
         years = list(range(2002, 2021))
         world = []
         by_reg = {reg: [] for reg in REG6}
@@ -937,9 +942,9 @@ def build_metadata(src, agg, blocks):
     add_cov("governance", "management_rights", "Права управления государственными лесами", "Management rights in public forests", gov["coverage"]["managementRights"], "Table 80", 118)
     rest_rows = src["restoration"]
     rest_cnt = sum(1 for row in rest_rows if (row.get("restoration targets") or "").strip() not in ("", "-", "No", "no", "none", "None"))
-    add_cov("disturbances", "insects", "Вредители (насекомые), 2020", "Insects, 2020", dis["coverage"]["insects"], "Table 81", 124)
-    add_cov("disturbances", "diseases", "Болезни леса, 2020", "Diseases, 2020", dis["coverage"]["diseases"], "Table 83", 125)
-    add_cov("disturbances", "weather", "Экстремальные погодные явления, 2020", "Severe weather events, 2020", dis["coverage"]["weather"], "Table 85", 126)
+    add_cov("disturbances", "insects", "Вредители (насекомые), 2020", "Insects, 2020", dis["coverage"]["insects"], "Table 81", 124, note_ru="Доля — от мировой площади лесов 2020 г. (знаменатель — площадь лесов стран, представивших данные).")
+    add_cov("disturbances", "diseases", "Болезни леса, 2020", "Diseases, 2020", dis["coverage"]["diseases"], "Table 83", 125, note_ru="Доля — от мировой площади лесов 2020 г.")
+    add_cov("disturbances", "weather", "Экстремальные погодные явления, 2020", "Severe weather events, 2020", dis["coverage"]["weather"], "Table 85", 126, note_ru="Доля — от мировой площади лесов 2020 г.")
     add_cov("disturbances", "fire_land", "Пожары на землях (2007–2019)", "Land area affected by fire (2007–2019)", {**dis["coverage"]["fire_land"]}, "Fig. 45", 127, note_ru="Доля указана от мировой площади земель; 152 страны.")
     add_cov("disturbances", "fire_forest", "Пожары в лесах (2007–2019)", "Forest area affected by fire (2007–2019)", {**dis["coverage"]["fire_forest"], "share_of_forest_pct": 86.0}, "Fig. 46", 128, note_ru="168 стран, 86% мировой площади лесов.")
 

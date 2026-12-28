@@ -330,6 +330,7 @@ export default function CarbonView() {
           option={compBarOption}
           height={330}
           csv={compBarCsv}
+          note={t('carbon.compBaseNote')}
         />
       </div>
 

@@ -1,17 +1,21 @@
-﻿# dependencies / build
+# dependencies / build / test artifacts
 node_modules/
 dist/
 test-results/
 playwright-report/
+preview.log
 *.log
+*.tsbuildinfo
 
-# local raw sources (report PDF, bulk CSV, extracted text, screenshots)
+# local raw sources (report PDF, bulk CSV, extracted text, screenshots, debug files)
 raw/
 cd6709en.pdf
 
-# task inputs kept locally
+# task inputs kept locally only
 fao_fra_2025.md
 референс.jpg
+референс*.jpg
 
+# python
 __pycache__/
 *.pyc

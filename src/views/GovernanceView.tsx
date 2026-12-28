@@ -210,11 +210,15 @@ export default function GovernanceView() {
                     <span className="text-muted">→</span>
                     <span className="text-[19px] font-semibold text-terra">{fmtNum(tg[k].excl, lang, 1)}%</span>
                   </div>
-                  <div className="mt-0.5 text-[10.5px] text-muted">{t('governance.exclRu')}</div>
+                  <div className="mt-0.5 text-[10.5px] text-muted">
+                    {t('governance.exclRu')}
+                    {(k === 'primaryShare' || k === 'plantedShare') && <span> · {t('governance.toggleBaseShort')}</span>}
+                  </div>
                 </div>
               ))}
             </div>
           </div>
+          <p data-testid="toggle-base-note" className="mt-3 pt-2.5 border-t border-terra/20 text-[11.5px] leading-snug text-muted">{t('governance.toggleBaseNote')}</p>
         </section>
       )}
 

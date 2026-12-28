@@ -2,6 +2,7 @@ import React from 'react';
 import { Info } from 'lucide-react';
 import { useI18n } from '../i18n';
 import type { Coverage } from '../lib/types';
+import { fmtNum } from '../lib/format';
 
 export function coverageText(c: Coverage, t: (k: string, p?: any) => string): string {
   const parts: string[] = [t('common.coverageBadge') + ':'];
@@ -13,13 +14,15 @@ export function coverageText(c: Coverage, t: (k: string, p?: any) => string): st
 }
 
 export default function CoverageBadge({ coverage, compact = false }: { coverage?: Coverage | null; compact?: boolean }) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   if (!coverage) return null;
   const share = coverage.share_of_forest_pct;
+  const shareText = share === null || share === undefined ? '—' : `${fmtNum(share, lang, 0)}%`;
+  const shareTitle = share === null || share === undefined ? '—' : `${fmtNum(share, lang, 1)}%`;
   const low = share !== null && share !== undefined && share < 95;
   const title = [
     `${t('common.coverageBadge')}: ${coverage.countries} ${t('common.countries')}`,
-    share !== null && share !== undefined ? `${share}%` : null,
+    shareTitle,
     coverage.ref_year ? `${t('common.refYear')}: ${coverage.ref_year}` : null,
     coverage.source_table ? `${t('common.source')}: ${coverage.source_table}` : null,
     coverage.note ? coverage.note : null,
@@ -38,8 +41,8 @@ export default function CoverageBadge({ coverage, compact = false }: { coverage?
     >
       <Info size={11} strokeWidth={2.2} />
       {compact
-        ? `${coverage.countries} · ${share !== null && share !== undefined ? `${share}%` : '—'}`
-        : `${t('common.coverageBadge')}: ${coverage.countries} ${t('common.countries')}${share !== null && share !== undefined ? ` · ${share}%` : ''}`}
+        ? `${coverage.countries} · ${shareText}`
+        : `${t('common.coverageBadge')}: ${coverage.countries} ${t('common.countries')}${share !== null && share !== undefined ? ` · ${shareText}` : ''}`}
     </span>
   );
 }

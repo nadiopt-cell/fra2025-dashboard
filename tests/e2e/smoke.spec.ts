@@ -134,6 +134,10 @@ test.describe('FRA 2025 dashboard smoke', () => {
     const after = await page.locator('body').innerText();
     expect(after).toContain('Эффект «Россия отдельно от Европы»');
     expect(after).toContain('Европа без РФ');
+    // the denominator is explained right in the UI (total regional forest area vs Table 18 reporting-country base)
+    const baseNote = page.locator('[data-testid="toggle-base-note"]');
+    await expect(baseNote).toContainText('от общей площади лесов региона');
+    await expect(baseNote).toContainText('32% → 3%');
     // real change of figures: primary forest share 29.9% -> 2.1%, private ownership 10% -> 53%
     expect(after).toMatch(/29,9%/);
     expect(after).toMatch(/2,1%/);
@@ -208,12 +212,19 @@ test.describe('FRA 2025 dashboard smoke', () => {
     await expect(dialog).toHaveCount(0);
   });
 
-  test('low-coverage indicators show coverage badges (insects 60 countries / 50%)', async ({ page }) => {
+  test('low-coverage indicators show coverage badges (49% / 38% / 33% for 2020 disturbances)', async ({ page }) => {
     await open(page, 'disturbances');
     const low = page.locator('[data-testid="coverage-badge"][data-low="true"]');
     expect(await low.count()).toBeGreaterThanOrEqual(3);
     const texts = await low.allInnerTexts();
-    expect(texts.join(' | ')).toContain('60');
+    const joined = texts.join(' | ');
+    // coverage shares use the 2020 forest area base and match Tables 81/83/85: 49%, 38%, 33%
+    expect(joined).toContain('60');
+    expect(joined).toContain('49%');
+    expect(joined).toContain('47');
+    expect(joined).toContain('38%');
+    expect(joined).toContain('48');
+    expect(joined).toContain('33%');
     await open(page, 'governance');
     expect(await page.locator('[data-testid="coverage-badge"][data-low="true"]').count()).toBeGreaterThanOrEqual(2);
   });
