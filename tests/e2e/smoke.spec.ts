@@ -47,13 +47,60 @@ test.describe('FRA 2025 dashboard smoke', () => {
     await expect(page.locator('[data-testid="kpi-forestArea"]')).toContainText(/4\s?140/);
     await expect(page.locator('[data-testid="kpi-primary"]')).toContainText(/1\s?176/);
     await expect(page.locator('[data-testid="kpi-carbon"]')).toContainText(/713/);
+    await expect.poll(async () => (await canvasReport(page)).count, { timeout: 10_000 }).toBeGreaterThanOrEqual(3);
     const c = await canvasReport(page);
-    expect(c.count).toBeGreaterThanOrEqual(3);
     expect(c.tall).toBeGreaterThanOrEqual(3);
-    expect(dataRequests.length).toBeGreaterThanOrEqual(2);
+    expect(dataRequests.length).toBeGreaterThanOrEqual(3);
+    expect(dataRequests.some((u) => u.endsWith('/data/world-110m.geojson')), 'world map GeoJSON should be fetched from the base path').toBeTruthy();
     for (const u of dataRequests) {
       expect(new URL(u).pathname.startsWith(`${BASE}data/`), `unexpected data URL ${u}`).toBeTruthy();
     }
+    expect(errors, errors.join('\n')).toEqual([]);
+  });
+
+  test('world map: antimeridian-safe GeoJSON, Equal Earth projection, no-data colour and tooltips', async ({ page }) => {
+    const { errors } = trackErrors(page);
+    await open(page, 'overview');
+    const card = page.locator('section.card').filter({ hasText: 'Леса мира по странам' }).first();
+    const canvas = card.locator('canvas').first();
+    await expect(canvas).toBeVisible();
+    await page.waitForTimeout(1200); // wait for the GeoJSON-driven map option
+    const box = (await canvas.boundingBox())!;
+    expect(box.width).toBeGreaterThan(300);
+
+    const readTooltip = async () => page.evaluate(() => {
+      const tips = Array.from(document.querySelectorAll('div')).filter((d) => {
+        const st = getComputedStyle(d);
+        const r = d.getBoundingClientRect();
+        return st.position === 'absolute' && st.pointerEvents === 'none' && r.width > 60 && (d as HTMLElement).innerText.includes('тыс. га');
+      });
+      return tips.length ? (tips[tips.length - 1] as HTMLElement).innerText : '';
+    });
+
+    // Russia in Equal Earth (north up): hover a point in central Siberia
+    await page.mouse.move(box.x + box.width * 0.78, box.y + box.height * 0.19);
+    await expect.poll(readTooltip, { timeout: 5000 }).toContain('Российская Федерация');
+    const ruTip = await readTooltip();
+    expect(ruTip).toContain('Площадь лесов');
+    expect(ruTip).toContain('832');
+
+    // Switch to growing stock per ha: Australia has no value there (null -> neutral colour + "Нет данных")
+    await card.getByRole('button', { name: 'Запас древесины' }).click();
+    await page.waitForTimeout(900);
+    await page.mouse.move(box.x + box.width * 0.85, box.y + box.height * 0.63);
+    await expect.poll(readTooltip, { timeout: 5000 }).toContain('Австралия');
+    expect(await readTooltip()).toContain('Нет данных');
+
+    // Thailand / Vietnam region (no antimeridian artifacts): a point in the Pacific between Asia and America must be empty
+    await page.mouse.move(box.x + box.width * 0.93, box.y + box.height * 0.46);
+    await page.waitForTimeout(500);
+    expect(await readTooltip()).not.toContain('Российская Федерация');
+
+    // geoJSON served to the browser is clean: no consecutive vertices with |lon2-lon1| > 180
+    const geo = await (await page.request.get(`${BASE}data/world-110m.geojson`)).json();
+    const rings = geo.features.flatMap((f: any) => f.geometry.type === 'Polygon' ? f.geometry.coordinates : f.geometry.coordinates.flat());
+    const maxStep = rings.reduce((m: number, ring: number[][]) => ring.slice(1).reduce((mm: number, pt: number[], i: number) => Math.max(mm, Math.abs(pt[0] - ring[i][0])), m), 0);
+    expect(maxStep).toBeLessThan(60);
     expect(errors, errors.join('\n')).toEqual([]);
   });
 

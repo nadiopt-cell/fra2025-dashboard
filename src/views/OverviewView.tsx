@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { geoEqualEarth } from 'd3-geo';
 import { kpis } from '../lib/kpiBuilder';
 import { useI18n } from '../i18n';
 import { useJson } from '../lib/useJson';
@@ -6,12 +7,25 @@ import { useChartTheme } from '../lib/chartTheme';
 import ChartCard from '../components/ChartCard';
 import Segmented from '../components/Segmented';
 import KpiCard from '../components/KpiCard';
-import { ensureWorldMap, WORLD_MAP_NAME } from '../lib/world';
-import { fmtNum, fmtSigned, fmtWithUnit } from '../lib/format';
+import { loadWorldMap, WORLD_MAP_NAME } from '../lib/world';
+import { fmtNum, fmtSigned } from '../lib/format';
 
 const LAYERS = ['forestPct', 'netChange', 'growingStockPerHa', 'protectedPct', 'primaryPct'] as const;
 type LayerKey = typeof LAYERS[number];
 const TOP_METRICS = ['area', 'loss', 'gain', 'growingStock', 'primary'] as const;
+
+// Equal Earth (equal-area) projection, evaluated in lon/lat degrees by ECharts.
+// d3-geo returns screen-oriented y (north = smaller y), which matches ECharts' y-down
+// canvas coordinates; we verify orientation and tooltips in the e2e suite.
+const EQUAL_EARTH = geoEqualEarth();
+const EQUAL_EARTH_PROJECTION = {
+  project: (point: number[]) => EQUAL_EARTH(point as [number, number]) as number[],
+  unproject: (point: number[]) => EQUAL_EARTH.invert!(point as [number, number]) as number[],
+};
+
+// Explicit neutral colours for regions without a value (null / not reported / not in FRA).
+const NO_DATA_LIGHT = '#c7ccc7';
+const NO_DATA_DARK = '#7b7672';
 
 function layerValue(c: any, layer: LayerKey): number | null {
   if (layer === 'netChange') return c.netChange?.['2015-2025'] ?? null;
@@ -28,8 +42,15 @@ export default function OverviewView() {
   const { data, loading, error } = useJson<any>(['overview.json']);
   const [layer, setLayer] = useState<LayerKey>('forestPct');
   const [topMetric, setTopMetric] = useState<string>('area');
+  const [mapReady, setMapReady] = useState(false);
 
-  useEffect(() => { try { ensureWorldMap(); } catch { /* noop */ } }, []);
+  useEffect(() => {
+    let alive = true;
+    loadWorldMap()
+      .then(() => { if (alive) setMapReady(true); })
+      .catch((e) => console.error('world map failed to load', e));
+    return () => { alive = false; };
+  }, []);
 
   const ov = data?.['overview.json'];
 
@@ -38,29 +59,35 @@ export default function OverviewView() {
     return kpis(ov, lang, t).map((k: any) => ({ ...k, testId: `kpi-${k.id}` }));
   }, [ov, lang, t]);
 
-  const byM49 = useMemo(() => {
+  const byIso = useMemo(() => {
     const m = new Map<string, any>();
     for (const c of ov?.countries || []) m.set(c.iso3, c);
     return m;
   }, [ov]);
 
   const mapOption = useMemo(() => {
-    if (!ov) return {};
+    if (!ov || !mapReady) return {};
     const layerMeta = tr(`overview.layers.${layer}`);
-    const rows = ov.countries.map((c: any) => ({ name: c.iso3, value: layerValue(c, layer) }));
+    const noDataColor = ct.dark ? NO_DATA_DARK : NO_DATA_LIGHT;
+    // Only countries with a numeric value are passed to visualMap; everything else
+    // (null values and territories outside FRA) keeps the explicit neutral areaColor.
+    const rows = ov.countries
+      .map((c: any) => ({ name: c.iso3, value: layerValue(c, layer) }))
+      .filter((d: any) => d.value !== null && d.value !== undefined);
     const seq = layer !== 'netChange';
-    const maxByLayer: Record<string, number> = { forestPct: 90, growingStockPerHa: 250, protectedPct: 60, primaryPct: 100 };
-    const maxV = seq ? maxByLayer[layer] : 1;
+    // Forest cover uses the full 0-100% scale (the maximum in the data is 96%).
+    const maxByLayer: Record<string, number> = { forestPct: 100, growingStockPerHa: 250, protectedPct: 60, primaryPct: 100 };
+    const maxV = seq ? maxByLayer[layer] : 1000;
     const colors = seq
-      ? (ct.dark ? ['#1c3a2c', '#2f6249', '#5a9374', '#9cc2a7', '#d7e6d8'] : ['#e8f0e9', '#b9d3bf', '#7fae8c', '#4c8163', '#1e4d3b'])
-      : (ct.dark ? ['#e08b5f', '#8a4a2d', '#3a3f3c', '#356475', '#7fb0c0'] : ['#c86a3d', '#ecc4ad', '#efede6', '#bcd6db', '#4f7c8a']);
+      ? (ct.dark ? ['#1c3a2c', '#2f6249', '#5a9374', '#9cc2a7', '#d7e6d8'] : ['#e3ece4', '#b9d3bf', '#7fae8c', '#4c8163', '#1e4d3b'])
+      : (ct.dark ? ['#e08b5f', '#a35634', '#3d4a52', '#356475', '#8fc3d3'] : ['#c0562a', '#e3a07c', '#f2e6d2', '#9fc6d2', '#3f6f80']);
     return {
       animationDuration: 500,
       tooltip: {
         ...ct.tooltip,
         trigger: 'item',
         formatter: (p: any) => {
-          const c = byM49.get(p.name);
+          const c = byIso.get(p.name);
           if (!c) return '';
           const v = layerValue(c, layer);
           const unit = layerMeta?.unit || '';
@@ -78,20 +105,28 @@ export default function OverviewView() {
         },
       },
       visualMap: {
-        type: 'continuous', min: seq ? 0 : -1000, max: maxV, left: 10, bottom: 10, itemWidth: 10, itemHeight: 100,
-        text: seq ? [fmtNum(maxV, lang, 0) + (unitShort(layer)), '0'] : ['+1000', '−1000'],
+        type: 'continuous', min: seq ? 0 : -1000, max: maxV, left: 10, bottom: 38, itemWidth: 10, itemHeight: 96,
+        text: seq ? [fmtNum(maxV, lang, 0) + unitShort(layer), '0'] : ['+1000', '−1000'],
         textStyle: { color: ct.muted, fontSize: 10 }, calculable: false, inRange: { color: colors },
-        outOfRange: { color: ct.dark ? '#2a3831' : '#e6e9e3' },
+        outOfRange: { color: noDataColor },
         formatter: (v: any) => fmtNum(v, lang, 0),
       },
+      // Legend entry for regions without data: neutral swatch + localized caption.
+      graphic: [{
+        type: 'group', left: 10, bottom: 8, silent: true,
+        children: [
+          { type: 'rect', shape: { x: 0, y: 0, width: 12, height: 12, r: 2 }, style: { fill: noDataColor, stroke: ct.muted, lineWidth: 0.6 } },
+          { type: 'text', x: 18, y: 6, style: { text: t('overview.noDataMap'), fill: ct.muted, font: '11px "IBM Plex Sans", Inter, system-ui, sans-serif', align: 'left', verticalAlign: 'middle' } },
+        ],
+      }],
       series: [{
-        type: 'map', map: WORLD_MAP_NAME, nameProperty: 'name', data: rows, roam: false, zoom: 1.02, aspectScale: 0.62,
-        selectedMode: false, animationDurationUpdate: 400,
-        itemStyle: { areaColor: ct.dark ? '#2a3831' : '#e6e9e3', borderColor: ct.card, borderWidth: 0.6 },
+        type: 'map', map: WORLD_MAP_NAME, nameProperty: 'name', projection: EQUAL_EARTH_PROJECTION as any,
+        data: rows, roam: false, zoom: 1.16, selectedMode: false, animationDurationUpdate: 400,
+        itemStyle: { areaColor: noDataColor, borderColor: ct.card, borderWidth: 0.6 },
         emphasis: { itemStyle: { areaColor: ct.colors.sand, borderColor: ct.card, borderWidth: 1 }, label: { show: false } },
       }],
     };
-  }, [ov, layer, lang, ct, byM49, t, tr, countryName, groupName]);
+  }, [ov, mapReady, layer, lang, ct, byIso, t, tr, countryName, groupName]);
 
   const mapCsv = useMemo(() => {
     if (!ov) return undefined;

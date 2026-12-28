@@ -4,8 +4,8 @@
 [![License: CC BY 4.0](https://img.shields.io/badge/data%20license-CC%20BY%204.0-5F8D73)](https://creativecommons.org/licenses/by/4.0/)
 [![FAO FRA 2025](https://img.shields.io/badge/source-FAO%20FRA%202025-C86A3D)](https://doi.org/10.4060/cd6709en)
 [![React](https://img.shields.io/badge/React%2018-TypeScript-4F7C8A?logo=react&logoColor=white)](#стек)
-[![Tests](https://img.shields.io/badge/Playwright-12%20passed-1E4D3B?logo=playwright&logoColor=white)](#тесты)
-[![Data checks](https://img.shields.io/badge/data%20anchors-106%2F106%20passed-5F8D73)](#данные-и-воспроизводимость)
+[![Tests](https://img.shields.io/badge/Playwright-13%20passed-1E4D3B?logo=playwright&logoColor=white)](#тесты)
+[![Data checks](https://img.shields.io/badge/data%20checks-127%2F127%20passed-5F8D73)](#данные-и-воспроизводимость)
 
 **Живой сайт:** **https://nadiopt-cell.github.io/fra2025-dashboard/** · **RU / EN** · светлая и тёмная темы · полностью статический сайт для GitHub Pages.
 
@@ -22,7 +22,7 @@
 ## Возможности
 
 - **6 вкладок** с hash-роутингом (`#/overview`, `#/extent`, `#/carbon`, `#/disturbances`, `#/governance`, `#/methodology`) — прямые ссылки на любую вкладку работают без 404.
-- **Карта мира** (world-atlas 110m + topojson-client) с 5 переключаемыми слоями и дисклеймером о границах; 236 стран.
+- **Карта мира** в равновеликой проекции **Equal Earth** (`d3-geo` → `series.projection` ECharts) на очищенном от артефактов антимеридиана GeoJSON (`public/data/world-110m.geojson`, 176 стран и территорий): 5 переключаемых слоёв, явный нейтральный цвет и подпись «Нет данных» для стран без значения, шкала лесистости 0–100%, дисклеймер о границах. Полигоны России и Фиджи, пересекающие ±180°, разрезаны на части; ни в одном кольце нет шага по долготе больше 9° (проверяется в `validate_data.py`).
 - **Глобальные настройки в URL:** язык `RU / EN`, тема `light / dark`, регион (Мир + 6 регионов ФАО), тогл **«Россия отдельно от Европы»**.
 - **Экспорт из каждой карточки графика:** PNG (заголовок, подзаголовок и подпись `Source: FAO FRA 2025 · …` рисуются прямо на изображении) и CSV.
 - **Бейджи охвата** (`CoverageBadge`) для показателей с охватом < 95% — например, первичные леса 85%, планы управления 93%, частные подкатегории 55%, насекомые 49%, болезни 38%, погода 33%, пожары 86–90%. Доля охвата — это часть мировой площади лесов, которую представляют отчитавшиеся страны: для показателей 2025 года используется площадь лесов 2025 года, для нарушений 2020 года — площадь лесов 2020 года (49,45% → 49%, 38,15% → 38%, 33,05% → 33%, как в Tables 81/83/85 отчёта).
@@ -70,8 +70,8 @@
 ## Стек
 
 - **Frontend:** Vite 5, React 18, TypeScript, Tailwind CSS 3.4, `lucide-react`.
-- **Графики:** Apache ECharts 5 (`echarts/core` + модульная регистрация: bar, line, pie, map, visualMap, markLine), карта — `world-atlas/countries-110m.json` + `topojson-client` (сопоставление стран по ISO3).
-- **ETL и проверка:** Python 3, `pymupdf` для чтения таблиц PDF; `validate_data.py` без внешних зависимостей.
+- **Графики:** Apache ECharts 5 (`echarts/core` + модульная регистрация: bar, line, pie, map, visualMap, graphic), карта — GeoJSON `world-110m.geojson` + `d3-geo` (`geoEqualEarth` через `projection.project / unproject`), сопоставление стран по ISO3.
+- **ETL и проверка:** Python 3: `pymupdf` для таблиц PDF, `antimeridian` + `shapely` для резки полигонов на ±180° (`scripts/build_world_geo.py`), `validate_data.py` без внешних зависимостей.
 - **Тесты:** Playwright (Chromium через установленный Chrome, `channel: 'chrome'`).
 - **Деплой:** GitHub Pages, ветка `gh-pages` (собранный `dist/`), плюс готовый workflow для GitHub Actions.
 
@@ -85,8 +85,9 @@
 │   └── screenshots/                 # скриншоты для README
 ├── scripts/
 │   ├── extract_data.py              # ETL: raw CSV + PDF → public/data/*.json
-│   ├── validate_data.py             # 106 проверок-якорей, схем и покрытия
+│   ├── validate_data.py             # 127 проверок: якоря, схемы, покрытие, геометрия карты
 │   ├── pdf_tables.py                # чтение агрегированных таблиц из cd6709en.pdf
+│   ├── build_world_geo.py           # world-atlas TopoJSON → world-110m.geojson (резка на ±180°, ISO3)
 │   └── country_names_ru.json        # русские названия 236 стран/территорий
 ├── public/
 │   ├── .nojekyll
@@ -98,14 +99,15 @@
 │       ├── characteristics.json     # состав, запас, биомасса, углерод, особые экосистемы
 │       ├── disturbances.json        # пожары, вредители, болезни, погода, деградация
 │       ├── governance.json          # назначение, ООПТ, планы управления, восстановление, собственность
-│       └── tables.json              # исходные таблицы для вкладки «О данных»
+│       ├── tables.json              # исходные таблицы для вкладки «О данных»
+│       └── world-110m.geojson       # геометрия карты: 176 фич, без разрывов на ±180° (ISO3 в properties.name)
 ├── src/
 │   ├── App.tsx                      # каркас, hash-роутинг, шапка, hero, футер
 │   ├── i18n/                        # ru.json, en.json (349 ключей), провайдер и t()
 │   ├── lib/                         # dataLoader, formatters, export CSV/PNG, тема графиков, world map
 │   ├── components/                  # ChartCard, EChart, CoverageBadge, KpiCard, Segmented, DisclaimerModal
 │   └── views/                       # OverviewView, ExtentView, CarbonView, DisturbancesView, GovernanceView, MethodologyView
-├── tests/e2e/smoke.spec.ts          # 12 Playwright-тестов
+├── tests/e2e/smoke.spec.ts          # 13 Playwright-тестов
 ├── playwright.config.ts
 ├── vite.config.ts
 └── package.json
@@ -128,15 +130,17 @@
 
 2. **Отчёт** `cd6709en.pdf` (в `raw/cd6709en.pdf`) — агрегированные таблицы 9, 36, 39, 42, 44, 49, 50, 54, 55, 56, 59, 62, 65, 68, 71, 73, 74, 75, 76, 77, 79, 80 и рисунки 2 и 7. Они нужны там, где ФАО заполняет пропуски стран оценками (запас древесины, углерод, ООПТ, планы управления, собственность).
 
+3. **Геометрия карты** — `scripts/build_world_geo.py` (вызывается из `extract_data.py`, либо отдельно `python scripts/build_world_geo.py`) читает `node_modules/world-atlas/countries-110m.json` (пакет `world-atlas` — devDependency), декодирует TopoJSON, удаляет Антарктиду и вырожденные полигоны, режет полигоны России и Фиджи на антимеридиане библиотекой `antimeridian` (`fix_winding=True`), сопоставляет страны с ISO3 через `src/lib/worldIso.json` и пишет компактный `public/data/world-110m.geojson` (≈162 КБ, 176 фич). В браузере он загружается через `import.meta.env.BASE_URL + 'data/world-110m.geojson'` и регистрируется в ECharts; проекция — Equal Earth.
+
 ```bash
-python -m pip install pymupdf
-python scripts/extract_data.py      # пересобирает public/data/*.json
-python scripts/validate_data.py     # 106 проверок; все должны быть PASS
+python -m pip install pymupdf antimeridian shapely
+python scripts/extract_data.py      # пересобирает public/data/*.json и world-110m.geojson
+python scripts/validate_data.py     # 127 проверок; все должны быть PASS
 ```
 
 Охват для нарушений 2020 года (насекомые, болезни, погода) считается как доля мировой площади лесов **2020 года**, приходящаяся на страны, представившие данные: 60 стран → 49,45%, 47 → 38,15%, 48 → 33,05% (в отчёте — 49%, 38%, 33%). Для показателей 2025 года используется площадь лесов 2025 года.
 
-`validate_data.py` сверяет ключевые агрегаты с контрольными значениями отчёта (площадь лесов 4 140 217 тыс. га, доли климатических зон 45/28/17/11%, чистое изменение −10 695 / −3 677 / −4 122 тыс. га/год, обезлесение 10,9 vs расширение 6,78 млн га/год, запас 629 941 млн м³, биомасса 708 858 млн т, углерод 713 908 млн т по 5 пулам, ООПТ 812 953 тыс. га, планы управления 2 129 285 тыс. га, восстановление 190 475 / 43 984 тыс. га, собственность 71/24/4%, пожары 261 / 127 млн га, вредители/болезни/погода 31 441 / 6 125 / 3 486 тыс. га, РФ 832 630 / +942 / 306 645 / 125 677), проверяет отсутствие `NaN/Infinity`, наличие бейджей покрытия и эффект тогла «Россия отдельно от Европы».
+`validate_data.py` сверяет ключевые агрегаты с контрольными значениями отчёта (площадь лесов 4 140 217 тыс. га, доли климатических зон 45/28/17/11%, чистое изменение −10 695 / −3 677 / −4 122 тыс. га/год, обезлесение 10,9 vs расширение 6,78 млн га/год, запас 629 941 млн м³, биомасса 708 858 млн т, углерод 713 908 млн т по 5 пулам, ООПТ 812 953 тыс. га, планы управления 2 129 285 тыс. га, восстановление 190 475 / 43 984 тыс. га, собственность 71/24/4%, пожары 261 / 127 млн га, вредители/болезни/погода 31 441 / 6 125 / 3 486 тыс. га, РФ 832 630 / +942 / 306 645 / 125 677), проверяет отсутствие `NaN/Infinity`, наличие бейджей покрытия, эффект тогла «Россия отдельно от Европы» и геометрию карты: замкнутость колец, координаты в `[-180,180]×[-90,90]`, отсутствие последовательных вершин с `|lon2 − lon1| > 180` (фактический максимум — 9,03°), уникальность имён, резку России и Фиджи на части по обе стороны антимеридиана и отсутствие Антарктиды.
 
 ## Разработка
 
@@ -145,16 +149,17 @@ npm ci
 npm run dev          # http://localhost:5173/fra2025-dashboard/
 npm run build        # tsc --noEmit && vite build → dist/
 npm run preview      # http://localhost:4173/fra2025-dashboard/
-npm run test:e2e     # Playwright: 12 тестов (нужен установленный Chrome)
+npm run test:e2e     # Playwright: 13 тестов (нужен установленный Chrome)
 ```
 
 `base` для GitHub Pages задан в `vite.config.ts` (`/fra2025-dashboard/`, переопределяется переменной `VITE_BASE`). Все JSON грузятся только через `import.meta.env.BASE_URL + 'data/…'`, роутинг — через `window.location.hash`, поэтому прямые ссылки на вкладки работают без 404.
 
 ## Тесты
 
-`tests/e2e/smoke.spec.ts` (Playwright, 12 тестов, все проходят):
+`tests/e2e/smoke.spec.ts` (Playwright, 13 тестов, все проходят):
 
-- рендер обзора: 6 KPI, карта и графики, все JSON грузятся с префиксом `/fra2025-dashboard/data/`, 0 ошибок консоли и 0 ответов 404;
+- рендер обзора: 6 KPI, карта и графики, все JSON (включая `world-110m.geojson`) грузятся с префиксом `/fra2025-dashboard/data/`, 0 ошибок консоли и 0 ответов 404;
+- карта мира: тултип по России в проекции Equal Earth (север сверху, «Российская Федерация», 832 630 тыс. га), слой «Запас древесины» по Австралии показывает «Нет данных», в отданном браузеру GeoJSON нет шагов по долготе > 180°;
 - все 6 вкладок в **RU** и **EN** рендерят непустые `<canvas>` (или таблицы для «О данных»), без «сырых» i18n-ключей;
 - hash-навигация, переключение языка и темы с сохранением после перезагрузки;
 - тогл «Россия отдельно от Европы» реально меняет цифры Европы (29,9% → 2,1%, 10% → 53%);

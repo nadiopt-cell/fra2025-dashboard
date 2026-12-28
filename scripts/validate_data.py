@@ -45,10 +45,104 @@ def walk_no_empty(obj, path="root"):
     pass
 
 
+WORLD_GEO = "world-110m.geojson"
+
+
+def iter_world_rings(feature):
+    geom = feature.get("geometry") or {}
+    gtype = geom.get("type")
+    coords = geom.get("coordinates") or []
+    if gtype == "Polygon":
+        for ring in coords:
+            yield ring
+    elif gtype == "MultiPolygon":
+        for poly in coords:
+            for ring in poly:
+                yield ring
+    else:
+        raise AssertionError(f"unsupported geometry type in {WORLD_GEO}: {gtype}")
+
+
+def validate_world_geo(ov):
+    """Geometry checks for the antimeridian-safe world map used on the Overview tab."""
+    raw = (DATA / WORLD_GEO).read_text(encoding="utf-8")
+    check_true(f"{WORLD_GEO}: no NaN/Infinity literals", "NaN" not in raw and "Infinity" not in raw)
+    fc = json.loads(raw)
+    check_eq(f"{WORLD_GEO}: type is FeatureCollection", fc.get("type"), "FeatureCollection")
+    feats = fc.get("features") or []
+    check_true(f"{WORLD_GEO}: has world countries (>= 170 features)", len(feats) >= 170, f"{len(feats)} features")
+    names = [f["properties"]["name"] for f in feats]
+    check_eq(f"{WORLD_GEO}: feature names are unique", len(names), len(set(names)))
+
+    fra_iso3 = {c["iso3"] for c in ov["countries"]}
+    mapped = [f for f in feats if f["properties"].get("iso3")]
+    check_true(f"{WORLD_GEO}: mapped ISO3 features >= 165", len(mapped) >= 165, f"{len(mapped)} mapped")
+    bad_iso = sorted({f["properties"]["iso3"] for f in mapped if f["properties"]["iso3"] not in fra_iso3})
+    check_true(f"{WORLD_GEO}: every mapped ISO3 exists in FRA countries", not bad_iso, f"unexpected: {bad_iso}")
+    unmapped = [f["properties"]["name"] for f in feats if not f["properties"].get("iso3")]
+    check_true(f"{WORLD_GEO}: unmapped features use X- prefix (never collide with FRA ISO3)", all(n.startswith("X-") for n in unmapped), f"{unmapped}")
+    check_true(f"{WORLD_GEO}: Antarctica is excluded", all(f["properties"].get("iso3") != "ATA" and f["properties"].get("name_en") != "Antarctica" for f in feats))
+
+    n_rings = 0
+    n_vertices = 0
+    max_jump = 0.0
+    jump_rings = []
+    open_rings = 0
+    out_of_range = 0
+    for f in feats:
+        for ring in iter_world_rings(f):
+            n_rings += 1
+            n_vertices += len(ring)
+            if len(ring) < 4:
+                open_rings += 1
+                continue
+            if ring[0] != ring[-1]:
+                open_rings += 1
+            for lon, lat in ring:
+                if not (-180.0 <= lon <= 180.0 and -90.0 <= lat <= 90.0):
+                    out_of_range += 1
+            for a, b in zip(ring, ring[1:]):
+                jump = abs(b[0] - a[0])
+                if jump > max_jump:
+                    max_jump = jump
+                if jump > 180.0:
+                    jump_rings.append(f["properties"]["name"])
+    check_true(f"{WORLD_GEO}: rings are closed and have >= 4 vertices", open_rings == 0, f"{open_rings} broken rings")
+    check_true(f"{WORLD_GEO}: all coordinates are lon/lat within [-180,180] x [-90,90]", out_of_range == 0, f"{out_of_range} vertices out of range")
+    check_true(f"{WORLD_GEO}: no ring has consecutive vertices with |lon2 - lon1| > 180", len(jump_rings) == 0, f"max |dlon| = {max_jump:.2f} deg in {n_vertices} vertices; jumps: {sorted(set(jump_rings))[:5]}")
+    check_true(f"{WORLD_GEO}: max longitude step is small after cutting (< 60 deg)", max_jump < 60.0, f"{max_jump:.2f} deg")
+
+    by_name = {f["properties"]["name"]: f for f in feats}
+    for iso in ("RUS", "FJI", "USA"):
+        check_true(f"{WORLD_GEO}: {iso} feature present", iso in by_name)
+    for iso in ("RUS", "FJI"):
+        f = by_name.get(iso)
+        if not f:
+            continue
+        lons = [pt[0] for ring in iter_world_rings(f) for pt in ring]
+        geom = f["geometry"]
+        check_true(f"{WORLD_GEO}: {iso} is cut into parts on both sides of the antimeridian (MultiPolygon)",
+                   geom["type"] == "MultiPolygon" and len(geom["coordinates"]) >= 2 and min(lons) <= -170 and max(lons) >= 170,
+                   f"{geom['type']}, parts={len(geom['coordinates'])}, lon [{min(lons):.1f}, {max(lons):.1f}]")
+    # a country cut at +/-180 must not have a single part spanning almost the whole globe
+    for iso in ("RUS", "FJI"):
+        f = by_name.get(iso)
+        if not f or f["geometry"]["type"] != "MultiPolygon":
+            continue
+        widest = max(max(p[0] for p in ring) - min(p[0] for p in ring) for poly in f["geometry"]["coordinates"] for ring in poly)
+        check_true(f"{WORLD_GEO}: widest {iso} polygon part is not a wrapped-around stripe (< 200 deg lon)", widest < 200.0, f"{widest:.1f} deg")
+        wrapping = [poly for poly in f["geometry"]["coordinates"] if min(p[0] for p in poly[0]) < -170 and max(p[0] for p in poly[0]) > 170]
+        check_true(f"{WORLD_GEO}: no single {iso} polygon part spans both sides of the antimeridian", not wrapping, f"{len(wrapping)} wrapping parts")
+    return {"rings": n_rings, "vertices": n_vertices, "max_jump": max_jump}
+
+
 def main():
     data = {f: load(f) for f in FILES}
     ov, ex, ch, di, go, me, tb = (data["overview.json"], data["extent.json"], data["characteristics.json"],
                                   data["disturbances.json"], data["governance.json"], data["metadata.json"], data["tables.json"])
+
+    # --- world map geometry (Overview tab)
+    validate_world_geo(ov)
 
     # --- structure / metadata
     m = me["meta"]

@@ -1138,6 +1138,12 @@ def main():
               "disturbances": disturbances, "governance": governance}
     metadata = build_metadata(src, agg, blocks)
     tables = build_tables(src, agg, blocks)
+    print("Building antimeridian-safe world geometry...")
+    try:
+        from build_world_geo import build_world_geo
+        build_world_geo()
+    except ImportError as exc:
+        print(f"  WARNING: skipped world-110m.geojson rebuild ({exc}); using existing public/data/world-110m.geojson")
     print("Writing JSON...")
     write_json("metadata.json", metadata)
     write_json("overview.json", overview)
