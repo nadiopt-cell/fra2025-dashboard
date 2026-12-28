@@ -152,11 +152,11 @@
   "climateSub": "Distribution of global forest area, 2025",
   "climateNote": "Shares from the JRC/FAO forest cover map (Fig. 2); sums may differ from 100% because of rounding.",
   "topTitle": "Top 10 countries",
-  "topSub": "Ranking by the selected metric, 2025",
+  "topSub": "Ranking by the selected metric · {{period}}",
   "topMetrics": {
    "area": "Forest area",
-   "loss": "Net loss 2015–2025",
-   "gain": "Net gain 2015–2025",
+   "loss": "Net change: losses",
+   "gain": "Net change: gains",
    "growingStock": "Growing stock",
    "primary": "Primary forest"
   },
@@ -167,7 +167,7 @@
   "russiaGS": "Growing stock",
   "russiaSW": "Soil and water protection forest",
   "russiaSWSub": "{{share}}% of the world total",
-  "russiaNet": "Net gain 2015–2025",
+  "russiaNet": "Net change, 2015–2025",
   "russiaNote": "Sources: Tables 2, 20, 36, 37, 62; FRA 2025 country data.",
   "extrasTitle": "A few more numbers",
   "extrasSub": "Additional global estimates for 2025"

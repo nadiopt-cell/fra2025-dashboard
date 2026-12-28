@@ -1031,11 +1031,13 @@ def build_tables(src, agg, blocks):
     T("table10_deforestation_region", "Обезлесение по регионам и субрегионам, 1990–2025", "Deforestation rate by region and subregion, 1990–2025", "Table 10", 38, "1000 ha/yr", "1990–2025", full_cov,
       [col("group", "Регион / субрегион", "Region / subregion", "", "text")] + [col(f"p{i}", PERIOD_LABELS[i], PERIOD_LABELS[i], "1000 ha/yr") for i in range(3)], rows)
 
-    for tid, key, label, tno, page in (("table3_top10_area", "area", "Топ-10 стран по площади лесов, 2025", "Table 3", 33),
-                                       ("table7_top10_loss", "loss", "Топ-10 стран по чистым потерям лесов, 2015–2025", "Table 7", 36),
-                                       ("table8_top10_gain", "gain", "Топ-10 стран по чистому приросту лесов, 2015–2025", "Table 8", 36)):
+    for tid, key, title_ru, title_en, tno, page in (
+        ("table3_top10_area", "area", "Топ-10 стран по площади лесов, 2025", "Top ten countries for forest area, 2025", "Table 3", 33),
+        ("table7_top10_loss", "loss", "Топ-10 стран по чистой убыли площади лесов, 2015–2025", "Top ten countries for annual net loss of forest area, 2015–2025", "Table 7", 36),
+        ("table8_top10_gain", "gain", "Топ-10 стран по чистому приросту площади лесов, 2015–2025", "Top ten countries for annual net gain in forest area, 2015–2025", "Table 8", 36),
+    ):
         rows = [{"rank": i + 1, "country_en": c["name_en"], "country_ru": c["name_ru"], "iso3": c["iso3"], "value": c["value"]} for i, c in enumerate(ov["top10"][key])]
-        T(tid, label, label, tno, page, "1000 ha" if key == "area" else "1000 ha/yr", "2025" if key == "area" else "2015–2025", full_cov,
+        T(tid, title_ru, title_en, tno, page, "1000 ha" if key == "area" else "1000 ha/yr", "2025" if key == "area" else "2015–2025", full_cov,
           [col("rank", "№", "Rank", "", "int"), col("country_en", "Страна (EN)", "Country (EN)", "", "text"), col("country_ru", "Страна (RU)", "Country (RU)", "", "text"), col("value", "Значение", "Value", "1000 ha" if key == "area" else "1000 ha/yr")], rows)
 
     rows = [{"group": k, "group_en": EN_GROUP[k], "group_ru": RU_GROUP[k], **ch["growingStock"]["y2025"][k]} for k in KEYS17 if k in ch["growingStock"]["y2025"]]

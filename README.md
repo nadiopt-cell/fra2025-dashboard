@@ -4,7 +4,7 @@
 [![License: CC BY 4.0](https://img.shields.io/badge/data%20license-CC%20BY%204.0-5F8D73)](https://creativecommons.org/licenses/by/4.0/)
 [![FAO FRA 2025](https://img.shields.io/badge/source-FAO%20FRA%202025-C86A3D)](https://doi.org/10.4060/cd6709en)
 [![React](https://img.shields.io/badge/React%2018-TypeScript-4F7C8A?logo=react&logoColor=white)](#стек)
-[![Tests](https://img.shields.io/badge/Playwright-15%20passed-1E4D3B?logo=playwright&logoColor=white)](#тесты)
+[![Tests](https://img.shields.io/badge/Playwright-16%20passed-1E4D3B?logo=playwright&logoColor=white)](#тесты)
 [![Data checks](https://img.shields.io/badge/data%20checks-163%2F163%20passed-5F8D73)](#данные-и-воспроизводимость)
 
 **Живой сайт:** **https://nadiopt-cell.github.io/fra2025-dashboard/** · **RU / EN** · светлая и тёмная темы · полностью статический сайт для GitHub Pages.
@@ -24,6 +24,7 @@
 - **6 вкладок** с hash-роутингом (`#/overview`, `#/extent`, `#/carbon`, `#/disturbances`, `#/governance`, `#/methodology`) — прямые ссылки на любую вкладку работают без 404.
 - **Карта мира** в равновеликой проекции **Equal Earth** (`d3-geo` → `series.projection` ECharts) на очищенном от артефактов антимеридиана GeoJSON (`public/data/world-110m.geojson`, 176 стран и территорий): 5 переключаемых слоёв, явный нейтральный цвет и подпись «Нет данных» для стран без значения, шкала лесистости 0–100%, дисклеймер о границах. Полигоны России и Фиджи, пересекающие ±180°, разрезаны на части; ни в одном кольце нет шага по долготе больше 9° (проверяется в `validate_data.py`).
 - **Линейные графики трендов 1990–2025** (площадь лесов, запас древесины, биомасса/углерод, особые экосистемы, ООПТ и планы управления): честная числовая ось времени (`type: 'value'`, 1990–2025, явные тики 1990, 2000, 2010, 2015, 2020, 2025 — 5- и 10-летние интервалы пропорциональны), без сглаживания (`smooth: false`), единицы измерения вынесены в подзаголовки карточек (ни на одном графике нет `yAxis.name`, поэтому он не может перекрыть легенду), colorblind-safe палитра Okabe-Ito, а на десктопе (≥1024px) у концов линий — подписи «регион + значение 2025» с автоматическим разведением по вертикали (без наложений); на мобильных подписи скрываются.
+- **Терминология:** знаковая метрика площади называется только «чистое изменение» / «net change» (KPI, hero, карточка РФ, подписи топ-10); «убыль» и «прирост» используются лишь как направленные qualifiers в рейтингах топ-10 («Чистое изменение: убыль» / «Чистое изменение: прирост»), а в английской версии — «Net change: losses / gains». Английские названия таблиц топ-10 в просмотрщике тоже приведены к формулировкам отчёта.
 - **Печатные номера страниц** отчёта во всех источниках (`p. 15` для Table 5, `p. 62` для Table 54 и т. д.). В JSON они пересчитываются из PDF-индексов через `pdf_tables.printed_page()` (читает колонтитул страницы: PDF-страница = печатная + 20) и проверяются в `validate_data.py`.
 - **Глобальные настройки в URL:** язык `RU / EN`, тема `light / dark`, регион (Мир + 6 регионов ФАО), тогл **«Россия отдельно от Европы»**.
 - **Экспорт из каждой карточки графика:** PNG (заголовок, подзаголовок и подпись `Source: FAO FRA 2025 · …` рисуются прямо на изображении) и CSV.
@@ -113,7 +114,7 @@
 │   ├── lib/                         # dataLoader, formatters, export CSV/PNG, тема графиков, world map, trend-хелперы (niceScale, endLabelOffsets, Okabe-Ito)
 │   ├── components/                  # ChartCard, EChart, CoverageBadge, KpiCard, Segmented, DisclaimerModal
 │   └── views/                       # OverviewView, ExtentView, CarbonView, DisturbancesView, GovernanceView, MethodologyView
-├── tests/e2e/smoke.spec.ts          # 15 Playwright-тестов
+├── tests/e2e/smoke.spec.ts          # 16 Playwright-тестов
 ├── playwright.config.ts
 ├── vite.config.ts
 └── package.json
@@ -155,17 +156,18 @@ npm ci
 npm run dev          # http://localhost:5173/fra2025-dashboard/
 npm run build        # tsc --noEmit && vite build → dist/
 npm run preview      # http://localhost:4173/fra2025-dashboard/
-npm run test:e2e     # Playwright: 15 тестов (нужен установленный Chrome)
+npm run test:e2e     # Playwright: 16 тестов (нужен установленный Chrome)
 ```
 
 `base` для GitHub Pages задан в `vite.config.ts` (`/fra2025-dashboard/`, переопределяется переменной `VITE_BASE`). Все JSON грузятся только через `import.meta.env.BASE_URL + 'data/…'`, роутинг — через `window.location.hash`, поэтому прямые ссылки на вкладки работают без 404.
 
 ## Тесты
 
-`tests/e2e/smoke.spec.ts` (Playwright, 15 тестов, все проходят):
+`tests/e2e/smoke.spec.ts` (Playwright, 16 тестов, все проходят):
 
 - рендер обзора: 6 KPI, карта и графики, все JSON (включая `world-110m.geojson`) грузятся с префиксом `/fra2025-dashboard/data/`, 0 ошибок консоли и 0 ответов 404;
 - карта мира: тултип по России в проекции Equal Earth (север сверху, «Российская Федерация», 832 630 тыс. га), слой «Запас древесины» по Австралии показывает «Нет данных», в отданном браузеру GeoJSON нет шагов по долготе > 180°;
+- терминология: знаковое изменение площади подписано как «чистое изменение» / «net change» (RU и EN), в hero показывается знак (−4,12 млн га/год), в топ-10 — «Чистое изменение: убыль / прирост» и период 2015–2025 в подзаголовке, английские заголовки таблиц топ-10 без русских остатков;
 - графики трендов: ось X — `value` 1990–2025 с явными тиками FRA, `smooth: false`, точки `[год, значение]`, единицы в подзаголовке, у `yAxis` нет `name`; на десктопе правые подписи концов линий не пересекаются (min gap ≥ 12px) и не выходят за холст, на 390px они скрыты; ни один график на дашборде не использует `yAxis.name`;
 - все 6 вкладок в **RU** и **EN** рендерят непустые `<canvas>` (или таблицы для «О данных»), без «сырых» i18n-ключей;
 - hash-навигация, переключение языка и темы с сохранением после перезагрузки;

@@ -237,7 +237,7 @@ export default function OverviewView() {
         <ChartCard
           className="xl:col-span-7"
           title={t('overview.topTitle')}
-          subtitle={t('overview.topSub')}
+          subtitle={t('overview.topSub', { period: topMetric === 'loss' || topMetric === 'gain' ? '2015–2025' : '2025' })}
           source="Tables 3, 7, 8, 20, 37"
           option={topOption}
           height={370}

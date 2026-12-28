@@ -6,7 +6,7 @@ import { I18nProvider, useI18n } from './i18n';
 import type { Lang, RegionName, Theme } from './lib/types';
 import { loadData } from './lib/data';
 import { useJson } from './lib/useJson';
-import { fmtNum } from './lib/format';
+import { fmtNum, fmtSigned } from './lib/format';
 import DisclaimerModal from './components/DisclaimerModal';
 
 const OverviewView = lazy(() => import('./views/OverviewView'));
@@ -213,8 +213,8 @@ function Hero({ route, onAbout }: { route: Route; onAbout: () => void }) {
             <div className="mt-1 text-[10.5px] leading-tight text-white/70">{lang === 'ru' ? 'суши под лесом' : 'of land is forest'}<br />2025</div>
           </div>
           <div className="rounded-xl bg-white/10 border border-white/15 px-3 py-2.5 backdrop-blur-sm">
-            <div className="tnum text-lg sm:text-xl font-semibold leading-none">{net !== undefined ? fmtNum(Math.abs(net) / 1000, lang, 2) + ' ' + (lang === 'ru' ? 'млн' : 'M') : '—'}</div>
-            <div className="mt-1 text-[10.5px] leading-tight text-white/70">{lang === 'ru' ? 'га в год — чистая убыль' : 'ha/yr net loss'}<br />2015–2025</div>
+            <div className="tnum text-lg sm:text-xl font-semibold leading-none">{net !== undefined ? fmtSigned(net / 1000, lang, 2) + ' ' + (lang === 'ru' ? 'млн' : 'M') : '—'}</div>
+            <div className="mt-1 text-[10.5px] leading-tight text-white/70">{lang === 'ru' ? 'га в год · чистое изменение' : 'ha/yr · net change'}<br />2015–2025</div>
           </div>
         </div>
       </div>

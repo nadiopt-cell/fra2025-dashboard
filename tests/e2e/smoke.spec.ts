@@ -107,6 +107,55 @@ test.describe('FRA 2025 dashboard smoke', () => {
     expect(errors, errors.join('\n')).toEqual([]);
   });
 
+  test('terminology: signed area change is "чистое изменение" / "net change" (RU + EN), not "gain"', async ({ page }) => {
+    const { errors } = trackErrors(page);
+    await open(page, 'overview', 'lang=ru&excl_ru=0&theme=light');
+    const ruRaw = await page.locator('body').innerText();
+    const ru = ruRaw.toLowerCase(); // card labels are rendered uppercase via CSS
+    // hero stat is a signed net change, not an absolute "net loss"
+    expect(ruRaw).toMatch(/−4,12\s*млн/);
+    expect(ru).toContain('чистое изменение');
+    expect(ru).not.toContain('чистая убыль');
+    // Russia card + top-10 metric selector
+    expect(ru).not.toContain('чистый прирост 2015–2025');
+    expect(ru).toContain('чистое изменение, 2015–2025');
+    expect(ru).toContain('чистое изменение: убыль');
+    expect(ru).toContain('чистое изменение: прирост');
+    const topCard = page.locator('section.card').filter({ hasText: 'Топ-10 стран' }).first();
+    await expect(topCard.locator('p').first()).toContainText('· 2025');
+    await page.getByRole('button', { name: 'Чистое изменение: прирост' }).click();
+    await expect(topCard.locator('p').first()).toContainText('2015–2025');
+    await expect(topCard.locator('p').first()).not.toContainText('· 2025');
+    await page.getByRole('button', { name: 'Чистое изменение: убыль' }).click();
+    await expect(topCard.locator('p').first()).toContainText('2015–2025');
+
+    // English side: "Net change", never "Net gain 2015–2025" / "ha/yr net loss"
+    await page.locator('[data-testid="lang-en"]').click();
+    await expect(page.locator('h1')).toHaveText('Overview');
+    const enRaw = await page.locator('body').innerText();
+    const en = enRaw.toLowerCase();
+    expect(en).not.toContain('net gain 2015–2025');
+    expect(en).not.toContain('net loss 2015–2025');
+    expect(en).not.toContain('ha/yr net loss');
+    expect(en).toContain('ha/yr · net change');
+    expect(en).toContain('net change, 2015–2025');
+    expect(en).toContain('net change: losses');
+    expect(en).toContain('net change: gains');
+    const topCardEn = page.locator('section.card').filter({ hasText: 'Top 10 countries' }).first();
+    await expect(topCardEn.locator('p').first()).toContainText('2015–2025');
+
+    // Methodology table viewer in EN: the top-10 tables have English titles (no Russian leftovers)
+    await page.locator('[data-testid="nav-methodology"]').click();
+    await page.waitForSelector('[data-testid="view-methodology"]');
+    const select = page.locator('select[aria-label="Table"]');
+    await expect(select.locator('option')).toHaveCount(20); // wait for tables.json to render
+    const options = await select.locator('option').allInnerTexts();
+    expect(options).toContain('Top ten countries for annual net loss of forest area, 2015–2025');
+    expect(options).toContain('Top ten countries for annual net gain in forest area, 2015–2025');
+    expect(options.join(' | ')).not.toMatch(/[А-Яа-яЁё]/);
+    expect(errors, errors.join('\n')).toEqual([]);
+  });
+
   test('world map: antimeridian-safe GeoJSON, Equal Earth projection, no-data colour and tooltips', async ({ page }) => {
     const { errors } = trackErrors(page);
     await open(page, 'overview');
