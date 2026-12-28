@@ -26,9 +26,53 @@ def norm(s):
     return s.replace(" ,", ",")
 
 
+_FOOTER_RE = re.compile(r"^(\d{1,3})\s+Global Forest Resources Assessment 2025$")
+_SECTION_TAIL_RE = re.compile(r"^(?:\d+\.\s.+|Annexes|References|Key findings)$")
+
+
 class PDFTables:
     def __init__(self, path):
         self.doc = pymupdf.open(str(path))
+        self._printed_pages = {}
+
+    def printed_page(self, pno):
+        """Return the printed page number of the report for a 1-based PDF page index.
+
+        The PDF has 20 pages of front matter/cover, so the printed page number is
+        normally PDF page - 20 (e.g. PDF page 35 -> printed page 15, Table 5).
+        Instead of hard-coding the offset, the number is read from the page footer:
+          * even pages: '<num> Global Forest Resources Assessment 2025' (start or end),
+            or '<num>' right before that line at the end of the page;
+          * odd pages: the last line is the section header ('2. Forest extent and change',
+            'Annexes', ...) and the page number is the line before it (or the first line
+            on annex pages: '159' / 'Annexes').
+        Falls back to pno - 20 only if no footer can be parsed.
+        """
+        if pno in self._printed_pages:
+            return self._printed_pages[pno]
+        text = self.page_text(pno, 0)
+        lines = [norm(x) for x in text.splitlines() if x.strip()]
+        num = None
+        if lines:
+            m = _FOOTER_RE.match(lines[0])
+            if m:
+                num = int(m.group(1))
+            elif len(lines) > 1 and lines[0].isdigit() and len(lines[0]) <= 3 and lines[1].startswith("Global Forest Resources Assessment 2025"):
+                num = int(lines[0])
+            if num is None:
+                m = _FOOTER_RE.match(lines[-1])
+                if m:
+                    num = int(m.group(1))
+                elif len(lines) > 1 and lines[-1].startswith("Global Forest Resources Assessment 2025") and lines[-2].isdigit() and len(lines[-2]) <= 3:
+                    num = int(lines[-2])
+                elif len(lines) > 1 and lines[-2].isdigit() and len(lines[-2]) <= 3 and _SECTION_TAIL_RE.match(lines[-1]):
+                    num = int(lines[-2])
+                elif len(lines) > 1 and lines[0].isdigit() and len(lines[0]) <= 3 and _SECTION_TAIL_RE.match(lines[1]):
+                    num = int(lines[0])
+        if num is None:
+            num = pno - 20
+        self._printed_pages[pno] = num
+        return num
 
     def page_text(self, pno, rot=0):
         p = self.doc[pno - 1]

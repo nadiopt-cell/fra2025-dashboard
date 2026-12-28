@@ -654,12 +654,12 @@ def build_disturbances(src, agg):
     chl_avg_ok = [v for v in chl_avg if v is not None]
     extremes = [
         {"id": "canada", "iso3": "CAN", "value": r(can23 / 1000.0) if can23 is not None else 14.6, "unit": "million ha", "year": 2023,
-         "source": "Annual_variables/5b_fire_forest (FRA 2025); report p. 108", "text_key": "canada"},
+         "source": "Annual_variables/5b_fire_forest (FRA 2025); report p. 88", "text_key": "canada"},
         {"id": "chile", "iso3": "CHL", "value": 288, "unit": "1000 ha", "year": 2023, "csvValue": r(chl23),
          "avg2000_2020": r(sum(chl_avg_ok) / len(chl_avg_ok)) if chl_avg_ok else None,
-         "source": "Report p. 108 (Fire section)", "text_key": "chile"},
-        {"id": "greece", "value": None, "unit": "", "year": 2023, "source": "Report p. 108 (Fire section)", "text_key": "greece"},
-        {"id": "hawaii", "value": None, "unit": "", "year": 2023, "source": "Report p. 108 (Fire section)", "text_key": "hawaii"},
+         "source": "Report p. 88 (Fire section)", "text_key": "chile"},
+        {"id": "greece", "value": None, "unit": "", "year": 2023, "source": "Report p. 88 (Fire section)", "text_key": "greece"},
+        {"id": "hawaii", "value": None, "unit": "", "year": 2023, "source": "Report p. 88 (Fire section)", "text_key": "hawaii"},
     ]
 
     # insects / diseases / severe weather (annual files, 2000-2023, 2020 status + 2002-2020 series)
@@ -739,7 +739,7 @@ def build_disturbances(src, agg):
                         "monitorCountries": deg_facts["monitorCountries"], "definitions": deg_facts["definitions"],
                         "topCriterionPct": deg_facts["topCriterionPct"],
                         "criteria": crit, "csvCountriesYes": len(yes), "csvMonitorYes": len(monitor_yes),
-                        "source": "Table 87; Ch. 7 (Forest degradation), pp. 129-131"},
+                        "source": "Table 87; Ch. 7 (Forest degradation), pp. 109-111"},
         "notes": {"doubleCounting": {"ru": "Возможен двойной счёт площадей в Канаде (вредители и болезни), а в 2020 г. США не предоставили данные по ряду нарушений. Охват показателей неполный — смотрите бейджи покрытия.", "en": "Possible double counting in Canada (insects and diseases); the USA did not report some disturbances in 2020. Coverage is incomplete - see coverage badges."}},
     }
 
@@ -1124,6 +1124,24 @@ def pick_group(block, k):
     return block.get("bySubregion", {}).get(k)
 
 
+def convert_pages_to_printed(obj, pdf):
+    """Recursively replace PDF page indices in 'page' / 'pages' fields by the
+    printed page numbers of the report (read from page footers via pdf.printed_page)."""
+    if isinstance(obj, dict):
+        for k in list(obj.keys()):
+            v = obj[k]
+            if k == "page" and isinstance(v, int):
+                obj[k] = pdf.printed_page(v)
+            elif k == "pages" and isinstance(v, list):
+                obj[k] = [pdf.printed_page(x) if isinstance(x, int) else x for x in v]
+            else:
+                convert_pages_to_printed(v, pdf)
+    elif isinstance(obj, list):
+        for x in obj:
+            convert_pages_to_printed(x, pdf)
+    return obj
+
+
 def main():
     print("Loading raw sources...")
     src = load_sources()
@@ -1138,6 +1156,12 @@ def main():
               "disturbances": disturbances, "governance": governance}
     metadata = build_metadata(src, agg, blocks)
     tables = build_tables(src, agg, blocks)
+    # All page references are collected above as PDF page indices; convert them to the
+    # printed page numbers of the report (e.g. PDF 35 -> p. 15, Table 5).
+    pdfobj = src["pdfobj"]
+    for obj in (metadata, overview, extent, characteristics, disturbances, governance, tables):
+        convert_pages_to_printed(obj, pdfobj)
+    metadata["meta"]["page_numbers"] = "Printed page numbers of the report (PDF page = printed page + 20)."
     print("Building antimeridian-safe world geometry...")
     try:
         from build_world_geo import build_world_geo

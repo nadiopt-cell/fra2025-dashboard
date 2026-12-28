@@ -36,6 +36,8 @@ export default function EChart({ option, height = 320, onInit, className, ariaLa
     if (!ref.current) return;
     const inst = echarts.init(ref.current, undefined, { renderer: 'canvas' });
     instRef.current = inst;
+    // test hook: lets Playwright inspect the rendered option/pixel layout (not used by the app)
+    (ref.current as any).__chart = inst;
     onInitRef.current?.(inst);
     const ro = new ResizeObserver(() => {
       try { inst.resize(); } catch { /* ignore */ }
@@ -45,6 +47,7 @@ export default function EChart({ option, height = 320, onInit, className, ariaLa
       ro.disconnect();
       inst.dispose();
       instRef.current = null;
+      if (ref.current) delete (ref.current as any).__chart;
     };
   }, []);
 

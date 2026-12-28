@@ -1,4 +1,4 @@
-import { test, expect, Page } from '@playwright/test';
+import { test, expect, Page, Locator } from '@playwright/test';
 import fs from 'node:fs';
 
 const BASE = '/fra2025-dashboard/';
@@ -35,6 +35,55 @@ async function canvasReport(page: Page) {
   return page.evaluate(() => {
     const cs = Array.from(document.querySelectorAll('canvas'));
     return { count: cs.length, tall: cs.filter((c) => c.clientHeight > 100 && c.clientWidth > 100).length, totalH: cs.reduce((s, c) => s + c.clientHeight, 0) };
+  });
+}
+
+async function chartInfo(card: Locator) {
+  const holder = card.locator('div[_echarts_instance_]').first();
+  return holder.evaluate((el: any) => {
+    const inst = el.__chart;
+    const opt = inst.getOption();
+    const xAxis = (opt.xAxis && opt.xAxis[0]) || {};
+    const yAxes: any[] = [].concat(opt.yAxis || []);
+    const series: any[] = opt.series || [];
+    const grid = (opt.grid && opt.grid[0]) || {};
+    const pxPerChar = 6.6; // conservative width estimate for 10.5px semibold labels
+    const labels: { y: number; right: number; text: string; shown: boolean }[] = [];
+    series.forEach((sr: any, i: number) => {
+      const el2 = Array.isArray(sr.endLabel) ? sr.endLabel[0] : sr.endLabel;
+      const data = sr.data || [];
+      const last = data[data.length - 1];
+      if (!Array.isArray(last)) return;
+      const shown = !!(el2 && el2.show);
+      const off = el2 && el2.offset ? Number(el2.offset[1]) || 0 : 0;
+      let pt = [NaN, NaN];
+      try { pt = inst.convertToPixel({ seriesIndex: i }, [last[0], last[1]]); } catch { /* not a cartesian series */ }
+      let text = '';
+      if (el2 && typeof el2.formatter === 'function') {
+        try { text = String(el2.formatter({ value: last[1], data: last, seriesIndex: i })); } catch { /* ignore */ }
+      }
+      labels.push({ y: pt[1] + off, right: pt[0] + 6 + text.length * pxPerChar, text, shown });
+    });
+    const shownLabels = labels.filter((l) => l.shown).sort((a, b) => a.y - b.y);
+    let minGap = Infinity;
+    for (let i = 1; i < shownLabels.length; i++) minGap = Math.min(minGap, shownLabels[i].y - shownLabels[i - 1].y);
+    return {
+      canvasWidth: inst.getWidth(),
+      canvasHeight: inst.getHeight(),
+      xAxisType: xAxis.type,
+      xAxisMin: xAxis.min,
+      xAxisMax: xAxis.max,
+      xCustomValues: xAxis.axisLabel ? xAxis.axisLabel.customValues : undefined,
+      hasAxisName: yAxes.some((ax: any) => !!(ax && ax.name)),
+      allSmoothFalse: series.every((sr: any) => !sr.smooth),
+      allPairs: series.every((sr: any) => (sr.data || []).every((d: any) => Array.isArray(d) && d.length === 2)),
+      gridTop: parseFloat(grid.top),
+      gridBottom: parseFloat(grid.bottom),
+      gridRight: parseFloat(grid.right),
+      endLabelCount: shownLabels.length,
+      endLabelMinGap: isFinite(minGap) ? minGap : 999,
+      endLabelMaxRight: shownLabels.length ? Math.max(...shownLabels.map((l) => l.right)) : 0,
+    };
   });
 }
 
@@ -101,6 +150,107 @@ test.describe('FRA 2025 dashboard smoke', () => {
     const rings = geo.features.flatMap((f: any) => f.geometry.type === 'Polygon' ? f.geometry.coordinates : f.geometry.coordinates.flat());
     const maxStep = rings.reduce((m: number, ring: number[][]) => ring.slice(1).reduce((mm: number, pt: number[], i: number) => Math.max(mm, Math.abs(pt[0] - ring[i][0])), m), 0);
     expect(maxStep).toBeLessThan(60);
+    expect(errors, errors.join('\n')).toEqual([]);
+  });
+
+  test('trend charts: numeric 1990–2025 axis, units in subtitles (no yAxis name), no smoothing, collision-free end labels', async ({ page }) => {
+    const { errors } = trackErrors(page);
+    await page.setViewportSize({ width: 1440, height: 900 });
+    const expectNumericAxis = (info: any, minGridTop = 0) => {
+      expect(info.xAxisType).toBe('value');
+      expect(info.xAxisMin).toBe(1990);
+      expect(info.xAxisMax).toBe(2025);
+      expect(info.xCustomValues).toEqual([1990, 2000, 2010, 2015, 2020, 2025]);
+      expect(info.hasAxisName).toBe(false);
+      expect(info.allSmoothFalse).toBe(true);
+      expect(info.allPairs).toBe(true);
+      expect(info.gridTop).toBeGreaterThanOrEqual(minGridTop);
+      expect(info.gridBottom).toBeLessThanOrEqual(32);
+    };
+
+    // 1) Extent: forest area dynamics, six regions, all end labels on desktop
+    await open(page, 'extent');
+    const extentCard = page.locator('section.card').filter({ hasText: 'Динамика площади лесов, 1990–2025' }).first();
+    await expect(extentCard.locator('p').first()).toContainText('млн га');
+    await page.waitForTimeout(500);
+    const info = await chartInfo(extentCard);
+    expectNumericAxis(info, 56);
+    expect(info.endLabelCount).toBe(6);
+    expect(info.endLabelMinGap).toBeGreaterThanOrEqual(12);
+    expect(info.endLabelMaxRight).toBeLessThanOrEqual(info.canvasWidth - 4);
+
+    // 2) Carbon: growing stock trend (total + per ha unit in subtitle), biomass/carbon, special ecosystems
+    await open(page, 'carbon');
+    const gsCard = page.locator('section.card').filter({ hasText: 'Запас древесины, 1990–2025' }).first();
+    await expect(gsCard.locator('p').first()).toContainText('млн м³');
+    await page.waitForTimeout(400);
+    let gi = await chartInfo(gsCard);
+    expectNumericAxis(gi, 56);
+    expect(gi.endLabelCount).toBeGreaterThanOrEqual(1);
+    await gsCard.getByRole('button', { name: 'На 1 га, м³/га' }).click();
+    await page.waitForTimeout(600);
+    await expect(gsCard.locator('p').first()).toContainText('м³/га');
+    gi = await chartInfo(gsCard);
+    expectNumericAxis(gi, 56);
+    expect(gi.endLabelMinGap).toBeGreaterThanOrEqual(12);
+    expect(gi.endLabelMaxRight).toBeLessThanOrEqual(gi.canvasWidth - 4);
+
+    const bcCard = page.locator('section.card').filter({ hasText: 'Биомасса и углерод, 1990–2025' }).first();
+    await expect(bcCard.locator('p').first()).toContainText('млн т');
+    const bi = await chartInfo(bcCard);
+    expectNumericAxis(bi, 56);
+    expect(bi.endLabelCount).toBe(1);
+    expect(bi.endLabelMaxRight).toBeLessThanOrEqual(bi.canvasWidth - 4);
+    await bcCard.getByRole('button', { name: 'Биомасса' }).click();
+    await page.waitForTimeout(400);
+    expectNumericAxis(await chartInfo(bcCard), 56);
+
+    const spCard = page.locator('section.card').filter({ hasText: 'Особые экосистемы' }).first();
+    await expect(spCard.locator('p').first()).toContainText('тыс. га');
+    const si = await chartInfo(spCard);
+    expectNumericAxis(si, 0);
+    expect(si.endLabelCount).toBe(1);
+
+    // 3) Governance: protected areas & management plans trend
+    await open(page, 'governance');
+    const protCard = page.locator('section.card').filter({ hasText: 'Динамика 1990–2025' }).first();
+    await expect(protCard.locator('p').first()).toContainText('млн га');
+    await page.waitForTimeout(500);
+    const pi = await chartInfo(protCard);
+    expectNumericAxis(pi, 56);
+    expect(pi.endLabelCount).toBe(2);
+    expect(pi.endLabelMinGap).toBeGreaterThanOrEqual(12);
+    expect(pi.endLabelMaxRight).toBeLessThanOrEqual(pi.canvasWidth - 4);
+
+    // 4) Mobile 390px: still a numeric time axis, no axis-name overlap, end labels hidden to avoid crowding
+    await page.setViewportSize({ width: 390, height: 844 });
+    await open(page, 'extent');
+    const mCard = page.locator('section.card').filter({ hasText: 'Динамика площади лесов, 1990–2025' }).first();
+    await page.waitForTimeout(900);
+    const mi = await chartInfo(mCard);
+    expect(mi.xAxisType).toBe('value');
+    expect(mi.xCustomValues).toEqual([1990, 2000, 2010, 2015, 2020, 2025]);
+    expect(mi.hasAxisName).toBe(false);
+    expect(mi.endLabelCount).toBe(0);
+    expect(mi.gridTop).toBeGreaterThanOrEqual(84);
+    expect(mi.gridBottom).toBeLessThanOrEqual(32);
+    expect(errors, errors.join('\n')).toEqual([]);
+  });
+
+  test('no chart uses yAxis.name anywhere (units are in subtitles / legends / tooltips)', async ({ page }) => {
+    const { errors } = trackErrors(page);
+    await page.setViewportSize({ width: 1440, height: 900 });
+    const offenders: string[] = [];
+    for (const r of ['overview', 'extent', 'carbon', 'disturbances', 'governance']) {
+      await open(page, r);
+      await page.waitForTimeout(500);
+      const bad = await page.evaluate(() => Array.from(document.querySelectorAll('div[_echarts_instance_]')).map((el: any) => ({
+        opt: el.__chart.getOption(),
+        title: (el.closest('section')?.querySelector('h3')?.textContent || '').trim(),
+      })).filter((x: any) => [].concat(x.opt.yAxis || []).some((ax: any) => ax && ax.name)).map((x: any) => x.title));
+      offenders.push(...bad);
+    }
+    expect(offenders).toEqual([]);
     expect(errors, errors.join('\n')).toEqual([]);
   });
 

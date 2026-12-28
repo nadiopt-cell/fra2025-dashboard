@@ -6,6 +6,8 @@ import { useChartTheme } from '../lib/chartTheme';
 import ChartCard from '../components/ChartCard';
 import Segmented from '../components/Segmented';
 import { fmtNum, fmtSigned } from '../lib/format';
+import { FRA_YEARS, endLabelOffsets, niceScale, shortGroupName } from '../lib/trend';
+import { useMediaQuery } from '../lib/useMediaQuery';
 
 const REG6 = ['Africa', 'Asia', 'Europe', 'North and Central America', 'Oceania', 'South America'];
 
@@ -16,6 +18,7 @@ export default function ExtentView() {
   const [sub, setSub] = useState<string>('');
   const [period, setPeriod] = useState<number>(2);
   const [mode, setMode] = useState<string>('gross');
+  const wide = useMediaQuery('(min-width: 1024px)');
   const ex = data?.['extent.json'];
 
   const years = ex?.areaSeries.years || [];
@@ -33,43 +36,70 @@ export default function ExtentView() {
     return Array.from(regionSubs);
   }, [ex, region]);
 
-  // ---------------- trend chart
+  // ---------------- trend chart (1990-2025, numeric time axis, no smoothing)
   const trendSeries = useMemo(() => {
     if (!ex) return [];
     const palette = ct.regionPalette;
-    let series: { key: string; values: number[]; color: string; dashed?: boolean; width?: number }[] = [];
+    const series: { key: string; values: number[]; color: string; dashed?: boolean; width?: number }[] = [];
     if (region === 'World') {
-      REG6.forEach((r, i) => series.push({ key: r, values: ex.areaSeries.byRegion[r], color: palette[i], width: r === region ? 2.6 : 2 }));
+      REG6.forEach((r, i) => series.push({ key: r, values: ex.areaSeries.byRegion[r], color: palette[i], width: 2.2 }));
     } else if (sub) {
       const vals = ex.areaSeries.bySubregion[sub] || ex.areaSeries.byRegion[sub];
       series.push({ key: sub, values: vals, color: palette[0], width: 2.8 });
-      series.push({ key: 'World', values: ex.areaSeries.world, color: ct.muted, dashed: true, width: 1.6 });
     } else {
       series.push({ key: region, values: ex.areaSeries.byRegion[region], color: palette[0], width: 3 });
-      subregions.forEach((s, i) => series.push({ key: s, values: ex.areaSeries.bySubregion[s], color: palette[i + 1], width: 1.9 }));
-      series.push({ key: 'World', values: ex.areaSeries.world, color: ct.muted, dashed: true, width: 1.6 });
+      subregions.forEach((s, i) => series.push({ key: s, values: ex.areaSeries.bySubregion[s], color: palette[i + 1], width: 2 }));
     }
     return series;
   }, [ex, region, sub, subregions, ct]);
 
+  const TREND_HEIGHT = 350;
+
   const trendOption = useMemo(() => {
     if (!ex) return {};
+    const values = trendSeries.flatMap((s) => s.values.map((v: number) => v / 1000));
+    const scale = niceScale(values, { zeroBased: region === 'World' });
+    const gridTop = wide ? 62 : 92;
+    const gridBottom = 26;
+    const plotTop = gridTop;
+    const plotHeight = TREND_HEIGHT - gridTop - gridBottom;
+    const endItems = trendSeries.map((s) => ({ key: s.key, value: s.values[s.values.length - 1] / 1000 }));
+    const offsets = wide ? endLabelOffsets(endItems, scale.min, scale.max, plotTop, plotHeight, 14) : {};
+    const unit = lang === 'ru' ? 'млн га' : 'M ha';
     return {
       color: trendSeries.map((s) => s.color),
-      grid: { left: 8, right: 16, top: 34, bottom: 8, containLabel: true },
-      legend: { top: 0, left: 0, right: 0, ...ct.legend },
+      grid: { left: wide ? 54 : 46, right: wide ? 176 : 12, top: gridTop, bottom: gridBottom, containLabel: false },
+      legend: { top: 0, left: 0, right: 0, ...ct.legend, itemGap: 10 },
       tooltip: {
         ...ct.tooltip, trigger: 'axis',
-        valueFormatter: (v: any) => `${fmtNum(v, lang, 2)} ${lang === 'ru' ? 'млн га' : 'M ha'}`,
+        axisPointer: { type: 'line', lineStyle: { color: ct.line, width: 1 } },
+        valueFormatter: (v: any) => `${fmtNum(v, lang, 2)} ${unit}`,
       },
-      xAxis: { type: 'category', data: years.map(String), boundaryGap: false, ...ct.axis, splitLine: { show: false } },
-      yAxis: { type: 'value', scale: true, ...ct.axis, axisLabel: { color: ct.muted, fontSize: 10, formatter: (v: number) => fmtNum(v, lang, 0) }, name: lang === 'ru' ? 'млн га' : 'M ha', nameTextStyle: { color: ct.muted, fontSize: 10 } },
-      series: trendSeries.map((s) => ({
-        name: groupName(s.key), type: 'line', data: s.values.map((v: number) => +(v / 1000).toFixed(2)), smooth: 0.25, symbol: 'circle', symbolSize: 6,
-        lineStyle: { width: s.width || 2, type: s.dashed ? 'dashed' : 'solid' }, emphasis: { focus: 'series' },
-      })),
+      xAxis: {
+        type: 'value', min: FRA_YEARS[0], max: FRA_YEARS[FRA_YEARS.length - 1], ...ct.axis, splitLine: { show: false },
+        axisLabel: { color: ct.muted, fontSize: 10, customValues: FRA_YEARS, formatter: (v: number) => String(v) },
+        axisTick: { show: true, customValues: FRA_YEARS, lineStyle: { color: ct.line } },
+      },
+      yAxis: {
+        type: 'value', min: scale.min, max: scale.max, interval: scale.interval, ...ct.axis,
+        axisLabel: { color: ct.muted, fontSize: 10, formatter: (v: number) => fmtNum(v, lang, 0) },
+      },
+      series: trendSeries.map((s) => {
+        const finalVal = s.values[s.values.length - 1] / 1000;
+        return {
+          name: groupName(s.key), type: 'line',
+          data: FRA_YEARS.map((y, i) => [y, +(s.values[i] / 1000).toFixed(2)]),
+          smooth: false, symbol: 'circle', symbolSize: 6, showSymbol: true,
+          lineStyle: { width: s.width || 2, type: s.dashed ? 'dashed' : 'solid' },
+          itemStyle: { color: s.color }, emphasis: { focus: 'series' },
+          endLabel: wide ? {
+            show: true, distance: 6, offset: [0, offsets[s.key] || 0], color: s.color, fontSize: 10.5, fontWeight: 600,
+            formatter: () => `${shortGroupName(s.key, lang)} ${fmtNum(finalVal, lang, 0)}`,
+          } : { show: false },
+        };
+      }),
     };
-  }, [ex, trendSeries, lang, ct, groupName, years]);
+  }, [ex, trendSeries, lang, ct, groupName, wide, region]);
 
   const trendCsv = ex ? {
     filename: `fra2025_forest_area_trend_${lang}`,
@@ -83,10 +113,10 @@ export default function ExtentView() {
     const labels = REG6.map((r) => groupName(r));
     const vals = REG6.map((r) => ex.netChange.byRegion[r][period]);
     return {
-      grid: { left: 8, right: 20, top: 26, bottom: 8, containLabel: true },
+      grid: { left: 8, right: 20, top: 18, bottom: 4, containLabel: true },
       tooltip: { ...ct.tooltip, trigger: 'axis', axisPointer: { type: 'shadow' }, formatter: (ps: any) => `${ps[0].name}<br/><b class="tnum">${fmtSigned(ps[0].value, lang, 0)} ${lang === 'ru' ? 'тыс. га/год' : 'k ha/yr'}</b>` },
       xAxis: { type: 'category', data: labels, ...ct.axis, axisLabel: { color: ct.muted, fontSize: 10, interval: 0, rotate: 24, width: 70, overflow: 'truncate' }, splitLine: { show: false } },
-      yAxis: { type: 'value', ...ct.axis, axisLabel: { color: ct.muted, fontSize: 10, formatter: (v: number) => fmtNum(v, lang, 0) }, name: lang === 'ru' ? 'тыс. га/год' : 'k ha/yr', nameTextStyle: { color: ct.muted, fontSize: 10 } },
+      yAxis: { type: 'value', ...ct.axis, axisLabel: { color: ct.muted, fontSize: 10, formatter: (v: number) => fmtNum(v, lang, 0) } },
       series: [{
         type: 'bar', barMaxWidth: 38,
         data: vals.map((v: number, i: number) => ({
@@ -109,11 +139,11 @@ export default function ExtentView() {
     const periods = ex.gross.periods.map((p: string) => p.replace('-', '–'));
     if (mode === 'gross') {
       return {
-        grid: { left: 8, right: 16, top: 40, bottom: 8, containLabel: true },
+        grid: { left: 8, right: 16, top: wide ? 44 : 68, bottom: 6, containLabel: true },
         legend: { top: 0, left: 0, ...ct.legend },
         tooltip: { ...ct.tooltip, trigger: 'axis', axisPointer: { type: 'shadow' }, valueFormatter: (v: any) => `${fmtSigned(v, lang, 2)} ${lang === 'ru' ? 'млн га/год' : 'M ha/yr'}` },
         xAxis: { type: 'category', data: periods, ...ct.axis, splitLine: { show: false } },
-        yAxis: { type: 'value', ...ct.axis, axisLabel: { color: ct.muted, fontSize: 10, formatter: (v: number) => fmtNum(v, lang, 0) }, name: lang === 'ru' ? 'млн га/год' : 'M ha/yr', nameTextStyle: { color: ct.muted, fontSize: 10 } },
+        yAxis: { type: 'value', ...ct.axis, axisLabel: { color: ct.muted, fontSize: 10, formatter: (v: number) => fmtNum(v, lang, 0) } },
         series: [
           { name: t('extent.grossSeries.expansion'), type: 'bar', barMaxWidth: 34, data: ex.gross.expansion, itemStyle: { color: ct.colors.blue, borderRadius: [4, 4, 0, 0] }, label: { show: true, position: 'top', color: ct.colors.blue, fontSize: 11, fontWeight: 600, formatter: (p: any) => `+${fmtNum(p.value, lang, 2)}` } },
           { name: t('extent.grossSeries.deforestation'), type: 'bar', barMaxWidth: 34, data: ex.gross.deforestation.map((v: number) => -v), itemStyle: { color: ct.colors.terra, borderRadius: [0, 0, 4, 4] }, label: { show: true, position: 'bottom', color: ct.colors.terra, fontSize: 11, fontWeight: 600, formatter: (p: any) => `−${fmtNum(Math.abs(p.value), lang, 2)}` } },
@@ -132,17 +162,17 @@ export default function ExtentView() {
     }
     const domains = ex.deforestationByDomain.domains.filter((d: string) => d !== 'Total');
     return {
-      grid: { left: 8, right: 16, top: 40, bottom: 8, containLabel: true },
+      grid: { left: 8, right: 16, top: wide ? 44 : 68, bottom: 6, containLabel: true },
       legend: { top: 0, left: 0, ...ct.legend },
       tooltip: { ...ct.tooltip, trigger: 'axis', axisPointer: { type: 'shadow' }, valueFormatter: (v: any) => `${fmtNum(v, lang, 2)} ${lang === 'ru' ? 'млн га/год' : 'M ha/yr'}` },
       xAxis: { type: 'category', data: domains, ...ct.axis, axisLabel: { color: ct.ink, fontSize: 11 }, splitLine: { show: false } },
-      yAxis: { type: 'value', ...ct.axis, axisLabel: { color: ct.muted, fontSize: 10, formatter: (v: number) => fmtNum(v, lang, 0) }, name: lang === 'ru' ? 'млн га/год' : 'M ha/yr', nameTextStyle: { color: ct.muted, fontSize: 10 } },
+      yAxis: { type: 'value', ...ct.axis, axisLabel: { color: ct.muted, fontSize: 10, formatter: (v: number) => fmtNum(v, lang, 0) } },
       series: periods.map((p: string, i: number) => ({
         name: p, type: 'bar', barMaxWidth: 26, data: domains.map((d: string) => ex.deforestationByDomain.values[d][i]),
         itemStyle: { color: [ct.colors.terra, ct.colors.terraLight, ct.colors.sand][i], borderRadius: [3, 3, 0, 0] },
       })),
     };
-  }, [ex, mode, period, lang, ct, t, tr, groupName, region]);
+  }, [ex, mode, period, lang, ct, t, tr, groupName, region, wide]);
 
   const dynCsv = useMemo(() => {
     if (!ex) return undefined;
@@ -157,7 +187,7 @@ export default function ExtentView() {
     if (!ex) return {};
     const rows = REG6.map((r) => ({ name: groupName(r), value: ex.owl.y2025[r] / 1000 })).sort((a, b) => a.value - b.value);
     return {
-      grid: { left: 8, right: 48, top: 8, bottom: 8, containLabel: true },
+      grid: { left: 8, right: 48, top: 4, bottom: 4, containLabel: true },
       tooltip: { ...ct.tooltip, trigger: 'axis', axisPointer: { type: 'shadow' }, formatter: (ps: any) => `${ps[0].name}<br/><b class="tnum">${fmtNum(ps[0].value, lang, 1)} ${lang === 'ru' ? 'млн га' : 'M ha'}</b>` },
       xAxis: { type: 'value', ...ct.axis, axisLabel: { color: ct.muted, fontSize: 10 } },
       yAxis: { type: 'category', data: rows.map((r) => r.name), ...ct.axis, axisLabel: { color: ct.ink, fontSize: 11, width: 130, overflow: 'truncate' }, splitLine: { show: false } },
@@ -182,14 +212,14 @@ export default function ExtentView() {
       legend: { top: 0, left: 0, right: 0, ...ct.legend },
       tooltip: { ...ct.tooltip, trigger: 'axis', axisPointer: { type: 'shadow' }, valueFormatter: (v: any) => `${fmtNum(v, lang, 2)} ${lang === 'ru' ? 'млн га' : 'M ha'}` },
       xAxis: { type: 'category', data: rows.map((r) => groupName(r)), ...ct.axis, axisLabel: { color: ct.muted, fontSize: 10, interval: 0, rotate: 20, width: 80, overflow: 'truncate' }, splitLine: { show: false } },
-      yAxis: { type: 'value', ...ct.axis, axisLabel: { color: ct.muted, fontSize: 10 }, name: lang === 'ru' ? 'млн га' : 'M ha', nameTextStyle: { color: ct.muted, fontSize: 10 } },
+      yAxis: { type: 'value', ...ct.axis, axisLabel: { color: ct.muted, fontSize: 10 } },
       series: olcCats.map((c, i) => ({
         name: t(`extent.categories.${c}`), type: 'bar', stack: 'olc', barMaxWidth: 36,
         data: rows.map((r) => +((ex.otherLandWithTreeCover.byRegion[r]?.[c] || 0) / 1000).toFixed(2)),
         itemStyle: { color: colors[i], borderColor: ct.card, borderWidth: 0.6 },
       })),
     };
-  }, [ex, lang, ct, t, groupName]);
+  }, [ex, lang, ct, t, groupName, wide]);
 
   const olcCsv = ex ? {
     filename: `fra2025_other_land_tree_cover_${lang}`,
@@ -212,7 +242,7 @@ export default function ExtentView() {
           subtitle={t('extent.trendSub', { focus: focusName })}
           source={`${ex.areaSeries.source_table}, p. ${ex.areaSeries.page}`}
           option={trendOption}
-          height={350}
+          height={TREND_HEIGHT}
           csv={trendCsv}
           controls={subregions.length > 0 ? (
             <div className="flex flex-wrap gap-1">
@@ -239,7 +269,7 @@ export default function ExtentView() {
         <ChartCard
           className="xl:col-span-7"
           title={t('extent.dynamicsTitle')}
-          subtitle={mode === 'gross' ? t('extent.modes.gross') : mode === 'region' ? `${t('extent.modes.region')} · ${periods[period]}` : t('extent.modes.domain')}
+          subtitle={mode === 'gross' ? `${t('extent.modes.gross')} · ${lang === 'ru' ? 'млн га/год' : 'M ha/yr'}` : mode === 'region' ? `${t('extent.modes.region')} · ${periods[period]} · ${lang === 'ru' ? 'тыс. га/год' : 'k ha/yr'}` : `${t('extent.modes.domain')} · ${lang === 'ru' ? 'млн га/год' : 'M ha/yr'}`}
           source={mode === 'gross' ? `Fig. 7, p. ${ex.gross.page}` : mode === 'region' ? `Table 10, p. ${ex.deforestationByRegion.page}` : `Table 9, p. ${ex.deforestationByDomain.page}`}
           option={dynOption}
           height={350}

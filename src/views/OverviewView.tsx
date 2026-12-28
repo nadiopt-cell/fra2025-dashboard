@@ -225,7 +225,7 @@ export default function OverviewView() {
           className="xl:col-span-4"
           title={t('overview.climateTitle')}
           subtitle={t('overview.climateSub')}
-          source="Fig. 2, p. 32"
+          source="Fig. 2, p. 12"
           option={climateOption}
           height={392}
           csv={climateCsv}

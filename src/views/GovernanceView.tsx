@@ -7,6 +7,8 @@ import ChartCard from '../components/ChartCard';
 import Segmented from '../components/Segmented';
 import { fmtNum } from '../lib/format';
 import { downloadCsv } from '../lib/export';
+import { FRA_YEARS, endLabelOffsets, niceScale, shortGroupName } from '../lib/trend';
+import { useMediaQuery } from '../lib/useMediaQuery';
 
 const REG6 = ['Africa', 'Asia', 'Europe', 'North and Central America', 'Oceania', 'South America'];
 const DESIG = ['production', 'multipleUse', 'soilWater', 'biodiversity', 'social', 'other'];
@@ -24,6 +26,7 @@ export default function GovernanceView() {
   const ct = useChartTheme();
   const { data, loading, error } = useJson<any>(['governance.json']);
   const [rightsYear, setRightsYear] = useState<string>('2020');
+  const wide = useMediaQuery('(min-width: 1024px)');
   const gov = data?.['governance.json'];
 
   const focusKey = region === 'Europe' && exclRu ? 'Europe_excl_RU' : region;
@@ -36,7 +39,7 @@ export default function GovernanceView() {
     if (!gov) return {};
     const rows = rowsWithWorld;
     return {
-      grid: { left: 8, right: 14, top: 38, bottom: 4, containLabel: true },
+      grid: { left: 8, right: 14, top: wide ? 40 : 64, bottom: 4, containLabel: true },
       legend: { top: 0, left: 0, right: 0, ...ct.legend },
       tooltip: {
         ...ct.tooltip, trigger: 'axis', axisPointer: { type: 'shadow' },
@@ -54,7 +57,7 @@ export default function GovernanceView() {
         itemStyle: { color: desigColors[i], borderColor: ct.card, borderWidth: 0.6 },
       })),
     };
-  }, [gov, rowsWithWorld, lang, ct, t, groupName]);
+  }, [gov, rowsWithWorld, lang, ct, t, groupName, wide]);
 
   const designCsv = gov ? {
     filename: `fra2025_designation_2025_${lang}`,
@@ -62,31 +65,62 @@ export default function GovernanceView() {
     rows: rowsWithWorld.map((k) => { const d = gov.designation2025.data[k]; return [k, d.total, ...DESIG.flatMap((_, i) => [d.areas[i], d.shares[i]])]; }),
   } : undefined;
 
-  // ---------- protected & management trend
+  // ---------- protected & management trend (numeric time axis, 1990-2025)
+  const PROT_TREND_H = 330;
   const protTrendOption = useMemo(() => {
     if (!gov) return {};
     const p = pickGroup(gov.protected.trend, focusKey);
     const m = pickGroup(gov.managementPlans.trend, focusKey);
-    const series: any[] = [
-      { name: `${t('governance.protectedSeries')} · ${groupName(focusKey)}`, type: 'line', data: p.area.map((v: number) => +(v / 1000).toFixed(2)), smooth: 0.25, symbol: 'circle', symbolSize: 6, lineStyle: { width: 2.8, color: ct.colors.forest }, itemStyle: { color: ct.colors.forest } },
-      { name: `${t('governance.mgmtSeries')} · ${groupName(focusKey)}`, type: 'line', data: m.area.map((v: number) => +(v / 1000).toFixed(2)), smooth: 0.25, symbol: 'circle', symbolSize: 6, lineStyle: { width: 2.8, color: ct.colors.blue }, itemStyle: { color: ct.colors.blue } },
+    const seriesDefs = [
+      { key: 'protected', name: `${t('governance.protectedSeries')} · ${groupName(focusKey)}`, short: t('governance.protectedSeries'), arr: p.area.map((v: number) => +(v / 1000).toFixed(2)), color: ct.colors.forest },
+      { key: 'mgmt', name: `${t('governance.mgmtSeries')} · ${groupName(focusKey)}`, short: t('governance.mgmtSeries'), arr: m.area.map((v: number) => +(v / 1000).toFixed(2)), color: ct.colors.blue },
     ];
+    const scale = niceScale(seriesDefs.flatMap((d) => d.arr), { zeroBased: true });
+    const gridTop = wide ? 58 : 84;
+    const gridBottom = 26;
+    const offsets = wide
+      ? endLabelOffsets(seriesDefs.map((d) => ({ key: d.key, value: d.arr[d.arr.length - 1] })), scale.min, scale.max, gridTop, PROT_TREND_H - gridTop - gridBottom, 14)
+      : {};
     return {
-      grid: { left: 8, right: 16, top: 48, bottom: 4, containLabel: true },
+      grid: { left: wide ? 54 : 46, right: wide ? 156 : 12, top: gridTop, bottom: gridBottom, containLabel: false },
       legend: { top: 0, left: 0, right: 0, ...ct.legend },
-      tooltip: { ...ct.tooltip, trigger: 'axis', valueFormatter: (v: any) => `${fmtNum(v, lang, 2)} ${lang === 'ru' ? 'млн га' : 'M ha'}` },
-      xAxis: { type: 'category', data: gov.protected.trend.world.area ? [1990, 2000, 2010, 2015, 2020, 2025].map(String) : [], boundaryGap: false, ...ct.axis, splitLine: { show: false } },
-      yAxis: { type: 'value', scale: true, ...ct.axis, axisLabel: { color: ct.muted, fontSize: 10, formatter: (v: number) => fmtNum(v, lang, 0) }, name: lang === 'ru' ? 'млн га' : 'M ha', nameTextStyle: { color: ct.muted, fontSize: 10 } },
-      series,
+      tooltip: {
+        ...ct.tooltip, trigger: 'axis',
+        axisPointer: { type: 'line', lineStyle: { color: ct.line, width: 1 } },
+        valueFormatter: (v: any) => `${fmtNum(v, lang, 2)} ${lang === 'ru' ? 'млн га' : 'M ha'}`,
+      },
+      xAxis: {
+        type: 'value', min: FRA_YEARS[0], max: FRA_YEARS[FRA_YEARS.length - 1], ...ct.axis, splitLine: { show: false },
+        axisLabel: { color: ct.muted, fontSize: 10, customValues: FRA_YEARS, formatter: (v: number) => String(v) },
+        axisTick: { show: true, customValues: FRA_YEARS, lineStyle: { color: ct.line } },
+      },
+      yAxis: {
+        type: 'value', min: scale.min, max: scale.max, interval: scale.interval, ...ct.axis,
+        axisLabel: { color: ct.muted, fontSize: 10, formatter: (v: number) => fmtNum(v, lang, 0) },
+      },
+      series: seriesDefs.map((d) => {
+        const finalVal = d.arr[d.arr.length - 1];
+        return {
+          name: d.name, type: 'line',
+          data: FRA_YEARS.map((y, i) => [y, d.arr[i]]),
+          smooth: false, symbol: 'circle', symbolSize: 6, showSymbol: true,
+          lineStyle: { width: 2.6, color: d.color }, itemStyle: { color: d.color },
+          emphasis: { focus: 'series' },
+          endLabel: wide ? {
+            show: true, distance: 6, offset: [0, offsets[d.key] || 0], color: d.color, fontSize: 10.5, fontWeight: 600,
+            formatter: () => `${d.key === 'protected' ? (lang === 'ru' ? 'ООПТ' : 'Protected') : (lang === 'ru' ? 'Планы' : 'Plans')} ${fmtNum(finalVal, lang, 1)}`,
+          } : { show: false },
+        };
+      }),
     };
-  }, [gov, focusKey, lang, ct, t, groupName]);
+  }, [gov, focusKey, lang, ct, t, groupName, wide]);
 
   const protY = gov ? pickGroup(gov.protected.y2025, focusKey) : null;
   const mngtY = gov ? pickGroup(gov.managementPlans.y2025, focusKey) : null;
   const protCsv = gov ? {
     filename: `fra2025_protected_management_trend_${lang}`,
-    headers: ['year', 'protected_1000ha', 'management_plans_1000ha', `protected_${focusKey}_1000ha`, `management_${focusKey}_1000ha`],
-    rows: [1990, 2000, 2010, 2015, 2020, 2025].map((y, i) => [y, gov.protected.trend.world.area[i], gov.managementPlans.trend.world.area[i], pickGroup(gov.protected.trend, focusKey).area[i], pickGroup(gov.managementPlans.trend, focusKey).area[i]]),
+    headers: ['year', 'protected_1000ha', 'management_plans_1000ha'],
+    rows: FRA_YEARS.map((y, i) => [y, pickGroup(gov.protected.trend, focusKey).area[i], pickGroup(gov.managementPlans.trend, focusKey).area[i]]),
   } : undefined;
 
   // ---------- restoration
@@ -101,7 +135,7 @@ export default function GovernanceView() {
     const names = [t('governance.ownPublic'), t('governance.ownPrivate'), t('governance.ownOther')];
     const colors = ['#1e4d3b', '#4f7c8a', '#b8c0b9'];
     return {
-      grid: { left: 8, right: 14, top: 38, bottom: 4, containLabel: true },
+      grid: { left: 8, right: 14, top: wide ? 40 : 64, bottom: 4, containLabel: true },
       legend: { top: 0, left: 0, right: 0, ...ct.legend },
       tooltip: {
         ...ct.tooltip, trigger: 'axis', axisPointer: { type: 'shadow' },
@@ -123,7 +157,7 @@ export default function GovernanceView() {
         label: { show: true, position: 'inside', color: i === 2 ? ct.ink : '#fff', fontSize: 9.5, formatter: (p: any) => (p.value >= 8 ? `${fmtNum(p.value, lang, 0)}%` : '') },
       })),
     };
-  }, [gov, rowsWithWorld, lang, ct, t, groupName]);
+  }, [gov, rowsWithWorld, lang, ct, t, groupName, wide]);
 
   const ownCsv = gov ? {
     filename: `fra2025_ownership_2020_${lang}`,
@@ -139,7 +173,7 @@ export default function GovernanceView() {
     const names = [t('governance.privateTypes.individuals'), t('governance.privateTypes.business'), t('governance.privateTypes.indigenous')];
     const colors = ['#5f8d73', '#4f7c8a', '#d9a94e'];
     return {
-      grid: { left: 8, right: 14, top: 38, bottom: 4, containLabel: true },
+      grid: { left: 8, right: 14, top: wide ? 44 : 66, bottom: 4, containLabel: true },
       legend: { top: 0, left: 0, right: 0, ...ct.legend },
       tooltip: { ...ct.tooltip, trigger: 'axis', axisPointer: { type: 'shadow' }, valueFormatter: (v: any) => `${fmtNum(v, lang, 1)}%` },
       xAxis: { type: 'value', max: 100, ...ct.axis, axisLabel: { color: ct.muted, fontSize: 10, formatter: '{value}%' } },
@@ -150,7 +184,7 @@ export default function GovernanceView() {
         itemStyle: { color: colors[i], borderColor: ct.card, borderWidth: 0.6 },
       })),
     };
-  }, [gov, lang, ct, t, groupName]);
+  }, [gov, lang, ct, t, groupName, wide]);
 
   const privCsv = gov ? {
     filename: `fra2025_private_forest_types_2020_${lang}`,
@@ -179,7 +213,7 @@ export default function GovernanceView() {
         label: { show: true, position: 'inside', color: i >= 3 ? ct.ink : '#fff', fontSize: 9, formatter: (p: any) => (p.value >= 12 ? `${fmtNum(p.value, lang, 0)}%` : '') },
       })),
     };
-  }, [gov, rightsYear, lang, ct, t, groupName]);
+  }, [gov, rightsYear, lang, ct, t, groupName, wide]);
 
   const rightsCsv = gov ? {
     filename: `fra2025_management_rights_${rightsYear}_${lang}`,
@@ -227,7 +261,7 @@ export default function GovernanceView() {
           className="xl:col-span-7"
           title={t('governance.desigTitle')}
           subtitle={exclRu ? `${t('governance.desigSub')} · ${t('governance.exclRu')}` : t('governance.desigSub')}
-          source="Tables 56, 59, 62, 65, 68, pp. 91–102"
+          source="Tables 56, 59, 62, 65, 68, pp. 71–82"
           option={designOption}
           height={360}
           csv={designCsv}
@@ -278,7 +312,7 @@ export default function GovernanceView() {
           className="xl:col-span-7"
           title={t('governance.trendTitle')}
           subtitle={t('governance.trendSub', { focus: groupName(focusKey) })}
-          source="Tables 73, 75, pp. 107–109"
+          source="Tables 73, 75, pp. 87–89"
           coverage={gov.coverage.managementPlans}
           option={protTrendOption}
           height={330}
@@ -306,7 +340,7 @@ export default function GovernanceView() {
           className="xl:col-span-5"
           title={t('governance.ownershipTitle')}
           subtitle={exclRu ? `${t('governance.ownershipSub')} · ${t('governance.exclRu')}` : t('governance.ownershipSub')}
-          source="Table 77, p. 114"
+          source="Table 77, p. 94"
           option={ownOption}
           height={330}
           csv={ownCsv}
@@ -318,7 +352,7 @@ export default function GovernanceView() {
           className="xl:col-span-5"
           title={t('governance.privateTypesTitle')}
           subtitle={t('governance.privateTypesSub')}
-          source="Table 79, p. 116"
+          source="Table 79, p. 96"
           coverage={gov.coverage.privateTypes}
           option={privOption}
           height={320}

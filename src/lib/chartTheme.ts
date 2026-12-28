@@ -17,7 +17,8 @@ export function useChartTheme() {
       plum: '#8a6a8f', gray: '#9aa39c', ink, muted, line, card,
     },
     // categorical palette for regions (colorblind-safe, no red/green pairs)
-    regionPalette: ['#1f5c47', '#c86a3d', '#4f7c8a', '#d9a94e', '#7b6aa0', '#7fa88a', '#9aa39c'],
+    // Okabe-Ito colourblind-safe palette: six clearly distinct hues for FAO regions
+    regionPalette: ['#009E73', '#E69F00', '#0072B2', '#CC79A7', '#56B4E9', '#D55E00', '#6b6b6b'],
     axis: {
       axisLine: { lineStyle: { color: line } },
       axisTick: { show: false },

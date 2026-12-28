@@ -7,6 +7,8 @@ import ChartCard from '../components/ChartCard';
 import Segmented from '../components/Segmented';
 import CoverageBadge from '../components/CoverageBadge';
 import { fmtNum, fmtPct } from '../lib/format';
+import { FRA_YEARS, endLabelOffsets, niceScale, shortGroupName } from '../lib/trend';
+import { useMediaQuery } from '../lib/useMediaQuery';
 
 const REG6 = ['Africa', 'Asia', 'Europe', 'North and Central America', 'Oceania', 'South America'];
 const POOLS = ['soil', 'ag', 'bg', 'litter', 'dw'] as const;
@@ -21,6 +23,7 @@ export default function CarbonView() {
   const [carbonMode, setCarbonMode] = useState<'world' | 'region'>('world');
   const [trendMetric, setTrendMetric] = useState<'biomass' | 'carbon'>('carbon');
   const [eco, setEco] = useState<string>('mangroves');
+  const wide = useMediaQuery('(min-width: 1024px)');
   const ch = data?.['characteristics.json'];
 
   const palette = useMemo(() => ({
@@ -73,8 +76,8 @@ export default function CarbonView() {
     const cats = ['primary', 'natural', 'plantation', 'otherPlanted'];
     const colors = [palette.primary, palette.natural, palette.plantation, palette.otherPlanted];
     return {
-      grid: { left: 8, right: 14, top: 34, bottom: 6, containLabel: true },
-      legend: { top: 0, left: 0, ...ct.legend },
+      grid: { left: 8, right: 14, top: wide ? 34 : 68, bottom: 6, containLabel: true },
+      legend: { top: 0, left: 0, right: 0, ...ct.legend },
       tooltip: {
         ...ct.tooltip, trigger: 'axis', axisPointer: { type: 'shadow' },
         formatter: (ps: any[]) => {
@@ -92,7 +95,7 @@ export default function CarbonView() {
         label: { show: i === 0, position: 'inside', color: '#fff', fontSize: 9.5, formatter: (p: any) => (p.value >= 10 ? `${fmtNum(p.value, lang, 0)}%` : '') },
       })),
     };
-  }, [ch, regionKeys, lang, ct, t, groupName, palette]);
+  }, [ch, regionKeys, lang, ct, t, groupName, palette, wide]);
 
   const compBarCsv = ch ? {
     filename: `fra2025_forest_composition_regions_${lang}`,
@@ -124,21 +127,26 @@ export default function CarbonView() {
   const gsOption = useMemo(() => {
     if (!ch) return {};
     const rows = gsKeys.map((r) => ch.growingStock.y2025[r]);
+    const unitTotal = lang === 'ru' ? 'млн м³' : 'million m³';
+    const unitPerHa = lang === 'ru' ? 'м³/га' : 'm³/ha';
     return {
-      grid: { left: 8, right: 44, top: 30, bottom: 4, containLabel: true },
-      legend: { top: 0, right: 0, ...ct.legend, data: [t('carbon.gsTotal'), t('carbon.gsPerHa')] },
-      tooltip: { ...ct.tooltip, trigger: 'axis', axisPointer: { type: 'shadow' } },
+      grid: { left: 8, right: 44, top: wide ? 44 : 68, bottom: 4, containLabel: true },
+      legend: { top: 0, left: 0, right: 0, ...ct.legend, data: [t('carbon.gsTotal'), t('carbon.gsPerHa')] },
+      tooltip: {
+        ...ct.tooltip, trigger: 'axis', axisPointer: { type: 'shadow' },
+        formatter: (ps: any[]) => `${ps[0]?.axisValueLabel ?? ''}<br/>` + ps.map((p: any) => `${p.marker}${p.seriesName}: <b class="tnum">${fmtNum(p.value, lang, 0)}</b> ${p.seriesIndex === 0 ? unitTotal : unitPerHa}`).join('<br/>'),
+      },
       xAxis: { type: 'category', data: gsKeys.map((r) => groupName(r)), ...ct.axis, axisLabel: { color: ct.muted, fontSize: 10, interval: 0, rotate: 22, width: 76, overflow: 'truncate' }, splitLine: { show: false } },
       yAxis: [
-        { type: 'value', ...ct.axis, axisLabel: { color: ct.muted, fontSize: 10, formatter: (v: number) => fmtNum(v, lang, 0) }, name: lang === 'ru' ? 'млн м³' : 'million m³', nameTextStyle: { color: ct.muted, fontSize: 10 } },
-        { type: 'value', ...ct.axis, splitLine: { show: false }, axisLabel: { color: ct.colors.sand, fontSize: 10 }, name: lang === 'ru' ? 'м³/га' : 'm³/ha', nameTextStyle: { color: ct.colors.sand, fontSize: 10 } },
+        { type: 'value', ...ct.axis, axisLabel: { color: ct.muted, fontSize: 10, formatter: (v: number) => fmtNum(v, lang, 0) } },
+        { type: 'value', ...ct.axis, splitLine: { show: false }, axisLabel: { color: ct.colors.sand, fontSize: 10 } },
       ],
       series: [
         { name: t('carbon.gsTotal'), type: 'bar', barMaxWidth: 30, data: rows.map((r: any) => r?.total ?? null), itemStyle: { color: ct.colors.forest, borderRadius: [4, 4, 0, 0] }, label: { show: true, position: 'top', color: ct.muted, fontSize: 9.5, formatter: (p: any) => fmtNum(p.value, lang, 0) } },
         { name: t('carbon.gsPerHa'), type: 'line', yAxisIndex: 1, data: rows.map((r: any) => r?.perHa ?? null), symbol: 'circle', symbolSize: 7, lineStyle: { width: 1.5, color: ct.colors.sand, type: 'dashed' }, itemStyle: { color: ct.colors.sand } },
       ],
     };
-  }, [ch, lang, ct, t, groupName]);
+  }, [ch, lang, ct, t, groupName, wide]);
 
   const gsCsv = ch ? {
     filename: `fra2025_growing_stock_by_region_${lang}`,
@@ -148,26 +156,58 @@ export default function CarbonView() {
 
   // growing stock trend
   const focusKey = region === 'Europe' && exclRu ? 'Europe_excl_RU' : region;
+  const GS_TREND_H = 310;
   const gsTrendOption = useMemo(() => {
     if (!ch) return {};
     const tr2 = ch.growingStock.trend;
     const src = gsMode === 'total' ? tr2.values : tr2.perHa;
     const unit = gsMode === 'total' ? (lang === 'ru' ? 'млн м³' : 'million m³') : 'м³/га';
-    const world = src['World'] || [];
-    const focus = src[focusKey] || [];
-    const additive = gsMode === 'total' && focusKey !== 'World';
-    const series: any[] = [];
-    series.push({ name: groupName(focusKey), type: 'line', data: focus, smooth: 0.25, symbol: 'circle', symbolSize: 6, lineStyle: { width: 2.8, color: ct.colors.forest }, itemStyle: { color: ct.colors.forest } });
-    if (focusKey !== 'World') series.push({ name: t('common.world'), type: 'line', data: world, smooth: 0.25, symbol: 'none', lineStyle: { width: 1.6, type: 'dashed', color: ct.muted }, itemStyle: { color: ct.muted } });
+    const digits = gsMode === 'total' ? 0 : 1;
+    const keys = focusKey === 'World' ? ['World'] : [focusKey, 'World'];
+    const colors: Record<string, string> = { [focusKey]: ct.colors.forest, World: focusKey === 'World' ? ct.colors.forest : ct.muted };
+    const allValues = keys.flatMap((k) => src[k] || []);
+    const scale = niceScale(allValues, { zeroBased: false });
+    const gridTop = wide ? 58 : 84;
+    const gridBottom = 26;
+    const offsets = wide
+      ? endLabelOffsets(keys.map((k) => ({ key: k, value: (src[k] || [])[src[k].length - 1] })), scale.min, scale.max, gridTop, GS_TREND_H - gridTop - gridBottom, 14)
+      : {};
     return {
-      grid: { left: 8, right: 16, top: 36, bottom: 4, containLabel: true },
-      legend: { top: 0, left: 0, ...ct.legend },
-      tooltip: { ...ct.tooltip, trigger: 'axis', valueFormatter: (v: any) => `${fmtNum(v, lang, gsMode === 'total' ? 0 : 1)} ${unit}` },
-      xAxis: { type: 'category', data: tr2.years.map(String), boundaryGap: false, ...ct.axis, splitLine: { show: false } },
-      yAxis: { type: 'value', scale: true, ...ct.axis, axisLabel: { color: ct.muted, fontSize: 10, formatter: (v: number) => fmtNum(v, lang, 0) }, name: unit, nameTextStyle: { color: ct.muted, fontSize: 10 } },
-      series,
+      grid: { left: wide ? 62 : 50, right: wide ? 148 : 12, top: gridTop, bottom: gridBottom, containLabel: false },
+      legend: { top: 0, left: 0, right: 0, ...ct.legend },
+      tooltip: {
+        ...ct.tooltip, trigger: 'axis',
+        axisPointer: { type: 'line', lineStyle: { color: ct.line, width: 1 } },
+        valueFormatter: (v: any) => `${fmtNum(v, lang, digits)} ${unit}`,
+      },
+      xAxis: {
+        type: 'value', min: FRA_YEARS[0], max: FRA_YEARS[FRA_YEARS.length - 1], ...ct.axis, splitLine: { show: false },
+        axisLabel: { color: ct.muted, fontSize: 10, customValues: FRA_YEARS, formatter: (v: number) => String(v) },
+        axisTick: { show: true, customValues: FRA_YEARS, lineStyle: { color: ct.line } },
+      },
+      yAxis: {
+        type: 'value', min: scale.min, max: scale.max, interval: scale.interval, ...ct.axis,
+        axisLabel: { color: ct.muted, fontSize: 10, formatter: (v: number) => fmtNum(v, lang, 0) },
+      },
+      series: keys.map((k) => {
+        const arr = src[k] || [];
+        const finalVal = arr[arr.length - 1];
+        const isWorldRef = k === 'World' && focusKey !== 'World';
+        return {
+          name: k === 'World' ? (focusKey === 'World' ? groupName('World') : t('common.world')) : groupName(k),
+          type: 'line',
+          data: (tr2.years as number[]).map((y, i) => [y, arr[i]]),
+          smooth: false, symbol: 'circle', symbolSize: isWorldRef ? 0 : 6, showSymbol: !isWorldRef,
+          lineStyle: { width: isWorldRef ? 1.5 : 2.8, type: isWorldRef ? 'dashed' : 'solid', color: colors[k] },
+          itemStyle: { color: colors[k] },
+          endLabel: wide ? {
+            show: true, distance: 6, offset: [0, offsets[k] || 0], color: colors[k], fontSize: 10.5, fontWeight: 600,
+            formatter: () => `${shortGroupName(k, lang)} ${fmtNum(finalVal, lang, digits)}`,
+          } : { show: false },
+        };
+      }),
     };
-  }, [ch, gsMode, focusKey, lang, ct, t, groupName]);
+  }, [ch, gsMode, focusKey, lang, ct, t, groupName, wide]);
 
   const gsTrendCsv = ch ? {
     filename: `fra2025_growing_stock_trend_${lang}`,
@@ -179,11 +219,11 @@ export default function CarbonView() {
   const bioOption = useMemo(() => {
     if (!ch) return {};
     return {
-      grid: { left: 8, right: 16, top: 36, bottom: 4, containLabel: true },
-      legend: { top: 0, left: 0, ...ct.legend },
+      grid: { left: 8, right: 16, top: wide ? 46 : 70, bottom: 4, containLabel: true },
+      legend: { top: 0, left: 0, right: 0, ...ct.legend },
       tooltip: { ...ct.tooltip, trigger: 'axis', axisPointer: { type: 'shadow' }, valueFormatter: (v: any) => `${fmtNum(v, lang, 0)} ${lang === 'ru' ? 'млн т' : 'Mt'}` },
       xAxis: { type: 'category', data: gsKeys.map((r) => groupName(r)), ...ct.axis, axisLabel: { color: ct.muted, fontSize: 10, interval: 0, rotate: 22, width: 76, overflow: 'truncate' }, splitLine: { show: false } },
-      yAxis: { type: 'value', ...ct.axis, axisLabel: { color: ct.muted, fontSize: 10, formatter: (v: number) => fmtNum(v, lang, 0) }, name: lang === 'ru' ? 'млн т' : 'Mt', nameTextStyle: { color: ct.muted, fontSize: 10 } },
+      yAxis: { type: 'value', ...ct.axis, axisLabel: { color: ct.muted, fontSize: 10, formatter: (v: number) => fmtNum(v, lang, 0) } },
       series: BIO_POOLS.map((p) => ({
         name: t(`carbon.bioPools.${p}`), type: 'bar', stack: 'bio', barMaxWidth: 34,
         data: gsKeys.map((r) => Math.round(ch.biomass.y2025[r]?.[p] ?? 0)),
@@ -191,7 +231,7 @@ export default function CarbonView() {
         label: { show: p === 'dw', position: 'top', color: ct.muted, fontSize: 9.5, formatter: (pp: any) => fmtNum(ch.biomass.y2025[gsKeys[pp.dataIndex]]?.total, lang, 0) },
       })),
     };
-  }, [ch, lang, ct, t, groupName, palette]);
+  }, [ch, lang, ct, t, groupName, palette, wide]);
 
   const bioCsv = ch ? {
     filename: `fra2025_biomass_2025_${lang}`,
@@ -228,11 +268,11 @@ export default function CarbonView() {
     if (!ch) return {};
     const colors = POOLS.map((p) => palette.pools[p]);
     return {
-      grid: { left: 8, right: 16, top: 38, bottom: 4, containLabel: true },
+      grid: { left: 8, right: 16, top: wide ? 62 : 92, bottom: 4, containLabel: true },
       legend: { top: 0, left: 0, right: 0, ...ct.legend },
       tooltip: { ...ct.tooltip, trigger: 'axis', axisPointer: { type: 'shadow' }, valueFormatter: (v: any) => `${fmtNum(v, lang, 0)} ${lang === 'ru' ? 'млн т' : 'Mt'}` },
       xAxis: { type: 'category', data: gsKeys.map((r) => groupName(r)), ...ct.axis, axisLabel: { color: ct.muted, fontSize: 10, interval: 0, rotate: 22, width: 76, overflow: 'truncate' }, splitLine: { show: false } },
-      yAxis: { type: 'value', ...ct.axis, axisLabel: { color: ct.muted, fontSize: 10, formatter: (v: number) => fmtNum(v, lang, 0) }, name: lang === 'ru' ? 'млн т' : 'Mt', nameTextStyle: { color: ct.muted, fontSize: 10 } },
+      yAxis: { type: 'value', ...ct.axis, axisLabel: { color: ct.muted, fontSize: 10, formatter: (v: number) => fmtNum(v, lang, 0) } },
       series: POOLS.map((p) => ({
         name: t(`carbon.pools.${p}`), type: 'bar', stack: 'carb', barMaxWidth: 34,
         data: gsKeys.map((r) => Math.round(ch.carbon.y2025[r]?.[p] ?? 0)),
@@ -240,7 +280,7 @@ export default function CarbonView() {
         label: { show: p === 'soil', position: 'top', color: ct.muted, fontSize: 9.5, formatter: (pp: any) => fmtNum(ch.carbon.y2025[gsKeys[pp.dataIndex]]?.total, lang, 0) },
       })),
     };
-  }, [ch, lang, ct, t, groupName, palette]);
+  }, [ch, lang, ct, t, groupName, palette, wide]);
 
   const carbonCsv = useMemo(() => {
     if (!ch) return undefined;
@@ -251,25 +291,58 @@ export default function CarbonView() {
     return { filename: `fra2025_carbon_by_region_${lang}`, headers: ['region', ...POOLS, 'total', 'total_per_ha'], rows: [...gsKeys, 'World'].map((r) => { const x = ch.carbon.y2025[r]; return [r, ...POOLS.map((p) => x[p]), x.total, x.totalPerHa]; }) };
   }, [ch, carbonMode, lang]);
 
-  // biomass & carbon trend
+  // biomass & carbon trend (world + focus region, numeric time axis)
+  const TREND_H = 300;
   const trendOption = useMemo(() => {
     if (!ch) return {};
     const src = trendMetric === 'carbon' ? ch.carbon.trend : ch.biomass.trend;
     const unit = lang === 'ru' ? 'млн т' : 'Mt';
-    const world = src.values.World;
-    const focus = src.values[focusKey] || [];
-    const series: any[] = [];
-    if (focusKey !== 'World') series.push({ name: groupName(focusKey), type: 'line', data: focus, smooth: 0.25, symbol: 'circle', symbolSize: 6, lineStyle: { width: 2.8, color: trendMetric === 'carbon' ? ct.colors.terra : ct.colors.forest }, itemStyle: { color: trendMetric === 'carbon' ? ct.colors.terra : ct.colors.forest } });
-    series.push({ name: t('common.world'), type: 'line', data: world, smooth: 0.25, symbol: 'circle', symbolSize: 5, lineStyle: { width: focusKey === 'World' ? 2.8 : 1.8, type: focusKey === 'World' ? 'solid' : 'dashed', color: trendMetric === 'carbon' ? ct.colors.terra : ct.colors.forest }, itemStyle: { color: trendMetric === 'carbon' ? ct.colors.terra : ct.colors.forest } });
+    const mainColor = trendMetric === 'carbon' ? ct.colors.terra : ct.colors.forest;
+    const keys = focusKey === 'World' ? ['World'] : [focusKey, 'World'];
+    const colors: Record<string, string> = { [focusKey]: mainColor, World: focusKey === 'World' ? mainColor : ct.muted };
+    const allValues = keys.flatMap((k) => src.values[k] || []);
+    const scale = niceScale(allValues, { zeroBased: false });
+    const gridTop = wide ? 56 : 84;
+    const gridBottom = 26;
+    const offsets = wide
+      ? endLabelOffsets(keys.map((k) => ({ key: k, value: src.values[k][src.values[k].length - 1] })), scale.min, scale.max, gridTop, TREND_H - gridTop - gridBottom, 14)
+      : {};
     return {
-      grid: { left: 8, right: 16, top: 36, bottom: 4, containLabel: true },
-      legend: { top: 0, left: 0, ...ct.legend },
-      tooltip: { ...ct.tooltip, trigger: 'axis', valueFormatter: (v: any) => `${fmtNum(v, lang, 0)} ${unit}` },
-      xAxis: { type: 'category', data: src.years.map(String), boundaryGap: false, ...ct.axis, splitLine: { show: false } },
-      yAxis: { type: 'value', scale: true, ...ct.axis, axisLabel: { color: ct.muted, fontSize: 10, formatter: (v: number) => fmtNum(v, lang, 0) }, name: unit, nameTextStyle: { color: ct.muted, fontSize: 10 } },
-      series,
+      grid: { left: wide ? 62 : 50, right: wide ? 148 : 12, top: gridTop, bottom: gridBottom, containLabel: false },
+      legend: { top: 0, left: 0, right: 0, ...ct.legend },
+      tooltip: {
+        ...ct.tooltip, trigger: 'axis',
+        axisPointer: { type: 'line', lineStyle: { color: ct.line, width: 1 } },
+        valueFormatter: (v: any) => `${fmtNum(v, lang, 0)} ${unit}`,
+      },
+      xAxis: {
+        type: 'value', min: FRA_YEARS[0], max: FRA_YEARS[FRA_YEARS.length - 1], ...ct.axis, splitLine: { show: false },
+        axisLabel: { color: ct.muted, fontSize: 10, customValues: FRA_YEARS, formatter: (v: number) => String(v) },
+        axisTick: { show: true, customValues: FRA_YEARS, lineStyle: { color: ct.line } },
+      },
+      yAxis: {
+        type: 'value', min: scale.min, max: scale.max, interval: scale.interval, ...ct.axis,
+        axisLabel: { color: ct.muted, fontSize: 10, formatter: (v: number) => fmtNum(v, lang, 0) },
+      },
+      series: keys.map((k) => {
+        const arr = src.values[k] || [];
+        const finalVal = arr[arr.length - 1];
+        const isWorldRef = k === 'World' && focusKey !== 'World';
+        return {
+          name: k === 'World' ? (focusKey === 'World' ? groupName('World') : t('common.world')) : groupName(k),
+          type: 'line',
+          data: (src.years as number[]).map((y, i) => [y, arr[i]]),
+          smooth: false, symbol: 'circle', symbolSize: isWorldRef ? 0 : 6, showSymbol: !isWorldRef,
+          lineStyle: { width: isWorldRef ? 1.5 : 2.8, type: isWorldRef ? 'dashed' : 'solid', color: colors[k] },
+          itemStyle: { color: colors[k] },
+          endLabel: wide ? {
+            show: true, distance: 6, offset: [0, offsets[k] || 0], color: colors[k], fontSize: 10.5, fontWeight: 600,
+            formatter: () => `${shortGroupName(k, lang)} ${fmtNum(finalVal, lang, 0)}`,
+          } : { show: false },
+        };
+      }),
     };
-  }, [ch, trendMetric, focusKey, lang, ct, t, groupName]);
+  }, [ch, trendMetric, focusKey, lang, ct, t, groupName, wide]);
 
   // simpler trend csv (explicit)
   const trendCsvFinal = ch ? (() => {
@@ -282,17 +355,38 @@ export default function CarbonView() {
 
   // special ecosystems
   const sp = ch?.special?.[eco];
+  const SPECIAL_H = 300;
   const specialOption = useMemo(() => {
     if (!sp) return {};
     const color = eco === 'mangroves' ? '#1e4d3b' : eco === 'bamboo' ? '#5f8d73' : '#c86a3d';
+    const years = ch.growingStock.trend.years as number[];
+    const scale = niceScale(sp.trend, { zeroBased: false });
+    const gridTop = 18;
+    const gridBottom = 26;
+    const finalVal = sp.trend[sp.trend.length - 1];
     return {
-      grid: { left: 8, right: 18, top: 24, bottom: 4, containLabel: true },
-      tooltip: { ...ct.tooltip, trigger: 'axis', valueFormatter: (v: any) => `${fmtNum(v, lang, 0)} ${lang === 'ru' ? 'тыс. га' : 'k ha'}` },
-      xAxis: { type: 'category', data: ch.growingStock.trend.years.map(String), boundaryGap: false, ...ct.axis, splitLine: { show: false } },
-      yAxis: { type: 'value', scale: true, ...ct.axis, axisLabel: { color: ct.muted, fontSize: 10, formatter: (v: number) => fmtNum(v, lang, 0) }, name: lang === 'ru' ? 'тыс. га' : 'k ha', nameTextStyle: { color: ct.muted, fontSize: 10 } },
-      series: [{ type: 'line', data: sp.trend, smooth: 0.25, symbol: 'circle', symbolSize: 6, lineStyle: { width: 2.8, color }, itemStyle: { color }, areaStyle: { color, opacity: 0.08 } }],
+      grid: { left: wide ? 58 : 48, right: wide ? 76 : 14, top: gridTop, bottom: gridBottom, containLabel: false },
+      tooltip: {
+        ...ct.tooltip, trigger: 'axis',
+        axisPointer: { type: 'line', lineStyle: { color: ct.line, width: 1 } },
+        valueFormatter: (v: any) => `${fmtNum(v, lang, 0)} ${lang === 'ru' ? 'тыс. га' : 'k ha'}`,
+      },
+      xAxis: {
+        type: 'value', min: FRA_YEARS[0], max: FRA_YEARS[FRA_YEARS.length - 1], ...ct.axis, splitLine: { show: false },
+        axisLabel: { color: ct.muted, fontSize: 10, customValues: FRA_YEARS, formatter: (v: number) => String(v) },
+        axisTick: { show: true, customValues: FRA_YEARS, lineStyle: { color: ct.line } },
+      },
+      yAxis: {
+        type: 'value', min: scale.min, max: scale.max, interval: scale.interval, ...ct.axis,
+        axisLabel: { color: ct.muted, fontSize: 10, formatter: (v: number) => fmtNum(v, lang, 0) },
+      },
+      series: [{
+        type: 'line', data: years.map((y, i) => [y, sp.trend[i]]), smooth: false, symbol: 'circle', symbolSize: 6, showSymbol: true,
+        lineStyle: { width: 2.8, color }, itemStyle: { color }, areaStyle: { color, opacity: 0.08 },
+        endLabel: wide ? { show: true, distance: 6, color, fontSize: 10.5, fontWeight: 600, formatter: () => fmtNum(finalVal, lang, 0) } : { show: false },
+      }],
     };
-  }, [sp, eco, ch, lang, ct]);
+  }, [sp, eco, ch, lang, ct, wide]);
 
   if (error) return <div className="card p-6 text-terra" role="alert">{error}</div>;
   if (loading || !ch) return <div className="card p-6 text-muted">{t('app.loading')}</div>;
@@ -339,7 +433,7 @@ export default function CarbonView() {
           className="xl:col-span-7"
           title={t('carbon.gsTitle')}
           subtitle={t('carbon.gsSub')}
-          source="Tables 36, 39, p. 66"
+          source="Tables 36, 39, p. 46"
           option={gsOption}
           height={310}
           csv={gsCsv}
@@ -348,10 +442,10 @@ export default function CarbonView() {
         <ChartCard
           className="xl:col-span-5"
           title={t('carbon.gsTrendTitle')}
-          subtitle={t('carbon.gsSub')}
-          source="Tables 42, 44, pp. 72–74"
+          subtitle={t('carbon.gsTrendSub', { unit: gsMode === 'total' ? (lang === 'ru' ? 'млн м³' : 'million m³') : 'м³/га' })}
+          source="Tables 42, 44, pp. 52–54"
           option={gsTrendOption}
-          height={310}
+          height={GS_TREND_H}
           csv={gsTrendCsv}
           controls={<Segmented options={[{ value: 'total', label: t('carbon.gsSeriesTotal') }, { value: 'perHa', label: t('carbon.gsSeriesPerHa') }]} value={gsMode} onChange={(v) => setGsMode(v as any)} ariaLabel={t('carbon.gsTrendTitle')} />}
         />
@@ -362,7 +456,7 @@ export default function CarbonView() {
           className="xl:col-span-5"
           title={t('carbon.bioTitle')}
           subtitle={t('carbon.bioSub')}
-          source="Table 49, p. 78"
+          source="Table 49, p. 58"
           option={bioOption}
           height={320}
           csv={bioCsv}
@@ -370,8 +464,8 @@ export default function CarbonView() {
         <ChartCard
           className="xl:col-span-7"
           title={carbonMode === 'world' ? t('carbon.carbonTitle') : `${t('carbon.carbonTitle')} — ${lang === 'ru' ? 'по регионам' : 'by region'}`}
-          subtitle={t('carbon.carbonSub', { value: fmtNum(w.total, lang, 0), perHa: fmtNum(w.totalPerHa, lang, 0) })}
-          source="Table 54, p. 82"
+          subtitle={carbonMode === 'world' ? t('carbon.carbonSub', { value: fmtNum(w.total, lang, 0), perHa: fmtNum(w.totalPerHa, lang, 0) }) : t('carbon.carbonRegionSub')}
+          source="Table 54, p. 62"
           option={carbonMode === 'world' ? carbonDonutOption : carbonRegionOption}
           height={320}
           csv={carbonCsv}
@@ -384,20 +478,20 @@ export default function CarbonView() {
           className="xl:col-span-7"
           title={t('carbon.trendTitle')}
           subtitle={t('carbon.trendSub')}
-          source="Tables 50, 55, pp. 79, 84"
+          source="Tables 50, 55, pp. 59, 64"
           option={trendOption}
-          height={300}
+          height={TREND_H}
           csv={trendCsvFinal}
           controls={<Segmented options={[{ value: 'biomass', label: t('carbon.trendBiomass') }, { value: 'carbon', label: t('carbon.trendCarbon') }]} value={trendMetric} onChange={(v) => setTrendMetric(v as any)} ariaLabel={t('carbon.trendTitle')} />}
         />
         <ChartCard
           className="xl:col-span-5"
           title={t('carbon.specialTitle')}
-          subtitle={t('carbon.specialSub')}
+          subtitle={`${t(`carbon.special.${eco}`)} · ${t('carbon.specialTrend')} · ${lang === 'ru' ? 'тыс. га' : 'k ha'}`}
           source={sp?.source_tables || 'Tables 32–35'}
           coverage={sp?.coverage}
           option={specialOption}
-          height={300}
+          height={SPECIAL_H}
           controls={<Segmented options={SPECIAL.map((k) => ({ value: k, label: t(`carbon.special.${k}`) }))} value={eco} onChange={setEco} ariaLabel={t('carbon.specialTitle')} />}
           csv={sp ? {
             filename: `fra2025_${eco}_${lang}`,

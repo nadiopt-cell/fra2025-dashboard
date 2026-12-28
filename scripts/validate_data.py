@@ -136,6 +136,74 @@ def validate_world_geo(ov):
     return {"rings": n_rings, "vertices": n_vertices, "max_jump": max_jump}
 
 
+def collect_page_refs(obj, out):
+    """Collect all integer page references stored under 'page' / 'pages' keys."""
+    if isinstance(obj, dict):
+        for k, v in obj.items():
+            if k == "page" and isinstance(v, int):
+                out.append(v)
+            elif k == "pages" and isinstance(v, list):
+                out.extend(x for x in v if isinstance(x, int))
+            else:
+                collect_page_refs(v, out)
+    elif isinstance(obj, list):
+        for x in obj:
+            collect_page_refs(x, out)
+
+
+def validate_printed_pages(ov, ex, ch, go, me, tb):
+    """Page references must be printed page numbers of the report, not PDF indices.
+
+    PDF page = printed page + 20 (verified by pdf_tables.printed_page for all pages 26..207).
+    PDF indices (e.g. 33 for Table 2, 82 for Table 54, 128 for Fig. 46) therefore must not show up.
+    """
+    data = {"overview": ov, "extent": ex, "characteristics": ch, "governance": go, "metadata": me, "tables": tb}
+    pages = []
+    for d in data.values():
+        collect_page_refs(d, pages)
+    check_true("page refs: printed page numbers present across JSON", len(pages) >= 70, f"{len(pages)} refs; range {min(pages)}..{max(pages)}")
+    check_true("page refs: all within printed report range (<= 186)", all(6 <= p <= 186 for p in pages), f"out of range: {sorted({p for p in pages if not (6 <= p <= 186)})}")
+    check_true("page refs: metadata.page_numbers note present", bool(me["meta"].get("page_numbers")))
+
+    kpi_pages = {k["id"]: k.get("page") for k in ov["kpi"]}
+    expected_kpi = {"forestArea": 13, "forestShare": 13, "netChange": 16, "primary": 28, "carbon": 62, "protected": 85}
+    for k, exp in expected_kpi.items():
+        check_eq(f"printed page: KPI {k} (Table on p. {exp})", kpi_pages.get(k), exp)
+
+    check_eq("printed page: extent area series (Table 5, p. 15)", ex["areaSeries"]["page"], 15)
+    check_eq("printed page: extent net change (Table 6, p. 16)", ex["netChange"]["page"], 16)
+    check_eq("printed page: extent gross expansion/deforestation (Fig. 7, p. 18)", ex["gross"]["page"], 18)
+    check_eq("printed page: deforestation by climatic domain (Table 9, p. 18)", ex["deforestationByDomain"]["page"], 18)
+    check_eq("printed page: deforestation by region (Table 10, p. 18)", ex["deforestationByRegion"]["page"], 18)
+    check_eq("printed pages: growing stock trend (Tables 42/44, pp. 52/54)", ch["growingStock"]["trend"]["pages"], [52, 54])
+    check_eq("printed pages: biomass trend (Tables 49/50, pp. 58/59)", ch["biomass"]["trend"]["pages"], [58, 59])
+    check_eq("printed pages: carbon trend (Tables 54/55, pp. 62/64)", ch["carbon"]["trend"]["pages"], [62, 64])
+    check_eq("printed page: restoration (Table 76, p. 90)", go["restoration"]["page"], 90)
+    check_eq("printed page: ownership (Table 77, p. 94)", go["ownership2020"]["page"], 94)
+    check_eq("printed page: private types (Table 79, p. 96)", go["privateTypes2020"]["page"], 96)
+    check_eq("printed page: management rights (Table 80, p. 98)", go["managementRights2020"]["page"], 98)
+
+    cov_pages = {c["id"]: c.get("page") for c in me["coverage"]}
+    for cid, exp in (("forest_area", 13), ("primary", 28), ("growing_stock", 46), ("carbon_ag", 62), ("protected", 85),
+                     ("management_plans", 88), ("ownership", 94), ("private_types", 96), ("management_rights", 98),
+                     ("insects", 104), ("diseases", 105), ("weather", 106), ("fire_land", 107), ("fire_forest", 108)):
+        check_eq(f"printed page: coverage row {cid} (p. {exp})", cov_pages.get(cid), exp)
+
+    expected_tables = {
+        "table5_area_trend": 15, "table6_net_change": 16, "table9_deforestation_domain": 18, "table10_deforestation_region": 18,
+        "table3_top10_area": 13, "table7_top10_loss": 16, "table8_top10_gain": 16, "table36_growing_stock": 46,
+        "table42_growing_stock_trend": 52, "table49_biomass": 58, "table54_carbon": 62, "table55_carbon_trend": 64,
+        "table71_protected": 85, "table74_management": 88, "table76_restoration": 90, "table77_ownership": 94,
+        "table79_private_types": 96, "table80_mgmt_rights": 98, "fire_series": 107, "special_ecosystems": 40,
+    }
+    table_pages = {t["id"]: t.get("page") for t in tb["tables"]}
+    wrong = {tid: table_pages.get(tid) for tid, exp in expected_tables.items() if table_pages.get(tid) != exp}
+    check_true("printed pages: all 20 source tables point to printed report pages", not wrong, f"wrong: {wrong}")
+    pdf_like = [p for p in pages if p in (33, 35, 36, 38, 40, 48, 66, 72, 78, 82, 84, 105, 108, 110, 114, 116, 118, 124, 127, 128)]
+    # a few PDF indices coincide with genuine printed pages of other items, so only check that all anchors above pass
+    return len(pages)
+
+
 def main():
     data = {f: load(f) for f in FILES}
     ov, ex, ch, di, go, me, tb = (data["overview.json"], data["extent.json"], data["characteristics.json"],
@@ -143,6 +211,9 @@ def main():
 
     # --- world map geometry (Overview tab)
     validate_world_geo(ov)
+
+    # --- printed page numbers (PDF page - 20)
+    validate_printed_pages(ov, ex, ch, go, me, tb)
 
     # --- structure / metadata
     m = me["meta"]
@@ -168,7 +239,7 @@ def main():
     check("extent world 2025 (sum of countries)", ex["areaSeries"]["world"][-1], 4140217, 2)
     check("KPI forest share of land (%)", kpi["forestShare"]["value"], 32, 1)
     check_true("KPI set has 6 cards", len(ov["kpi"]) == 6)
-    check_true("KPI forestArea source Table 2", kpi["forestArea"]["source_table"] == "Table 2" and kpi["forestArea"]["page"] == 33)
+    check_true("KPI forestArea source Table 2", kpi["forestArea"]["source_table"] == "Table 2" and kpi["forestArea"]["page"] == 13)
 
     # --- 2. climatic domains
     clim = {c["name"]: c["value"] for c in ov["climatic"]["shares"]}

@@ -174,7 +174,7 @@
  },
  "extent": {
   "trendTitle": "Forest area dynamics, 1990–2025",
-  "trendSub": "{{focus}} · click the legend to hide a series",
+  "trendSub": "{{focus}} · million ha · click the legend to hide a series",
   "trendSubWorld": "World and 6 FAO regions",
   "netTitle": "Net change by region",
   "netSub": "Average annual change, selected period",
@@ -236,7 +236,7 @@
   "gsSeriesTotal": "Growing stock, million m³",
   "gsSeriesPerHa": "Per hectare, m³/ha",
   "bioTitle": "Forest biomass: three pools",
-  "bioSub": "Aboveground, belowground biomass and deadwood, 2025",
+  "bioSub": "Aboveground, belowground biomass and deadwood, 2025 · million t",
   "bioPools": {
    "ag": "Aboveground",
    "bg": "Belowground",
@@ -252,7 +252,7 @@
    "dw": "Deadwood"
   },
   "trendTitle": "Biomass and carbon, 1990–2025",
-  "trendSub": "World totals from Tables 50 and 55",
+  "trendSub": "World totals from Tables 50 and 55 · million t",
   "trendBiomass": "Biomass",
   "trendCarbon": "Carbon",
   "specialTitle": "Special ecosystems",
@@ -269,7 +269,9 @@
   "revisionsTitle": "Caution: revised national estimates",
   "revisionsText": "Higher global estimates compared with previous FRA assessments reflect revised national inventories (Russian Federation, USA, Canada, Democratic Republic of the Congo and others). FAO filled gaps with estimates, so sums of country reports can be lower than the report totals.",
   "coverageNote": "Global totals and regional series come from report tables (including FAO estimates); forest composition and special ecosystems are sums of country reports.",
-  "compBaseNote": "Shares use the total forest area of the region as the denominator (country data). Table 18 of the report divides by the forest area of reporting countries only (85% global coverage), so its primary forest shares are higher: e.g. 32% for Europe versus 29.9% here (and 3% versus 2.1% without the Russian Federation)."
+  "compBaseNote": "Shares use the total forest area of the region as the denominator (country data). Table 18 of the report divides by the forest area of reporting countries only (85% global coverage), so its primary forest shares are higher: e.g. 32% for Europe versus 29.9% here (and 3% versus 2.1% without the Russian Federation).",
+  "gsTrendSub": "Growing stock, {{unit}} · world and focus region",
+  "carbonRegionSub": "Forest carbon stock in five carbon pools by region, 2025 · million t"
  },
  "disturbances": {
   "fireTitle": "Area affected by fire, 2007–2019",
@@ -314,7 +316,7 @@
    "weather": "Severe weather"
   },
   "seriesTitle": "Disturbance dynamics, 2002–2020",
-  "seriesSub": "World sums of reporting countries · {{type}}",
+  "seriesSub": "World sums of reporting countries · {{type}} · k ha",
   "rangeLabel": "2002–2020 range",
   "degradationTitle": "Forest degradation: national definitions",
   "degradationSub": "59 countries and areas with an official definition · Table 87",

@@ -6,6 +6,7 @@ import { useChartTheme } from '../lib/chartTheme';
 import ChartCard from '../components/ChartCard';
 import Segmented from '../components/Segmented';
 import { fmtNum } from '../lib/format';
+import { useMediaQuery } from '../lib/useMediaQuery';
 
 const REG6 = ['Africa', 'Asia', 'Europe', 'North and Central America', 'Oceania', 'South America'];
 
@@ -15,6 +16,7 @@ export default function DisturbancesView() {
   const { data, loading, error } = useJson<any>(['disturbances.json']);
   const [fireType, setFireType] = useState<'forest' | 'land'>('forest');
   const [seriesType, setSeriesType] = useState<'insects' | 'diseases' | 'weather'>('insects');
+  const wide = useMediaQuery('(min-width: 1024px)');
   const di = data?.['disturbances.json'];
 
   const fireColors = ['#1e4d3b', '#3f7459', '#5f8d73', '#8fb39b', '#c86a3d', '#4f7c8a'];
@@ -23,7 +25,7 @@ export default function DisturbancesView() {
     const f = di.fire;
     const ys = f.years.map(String);
     return {
-      grid: { left: 8, right: 14, top: 40, bottom: 6, containLabel: true },
+      grid: { left: 8, right: 14, top: wide ? 62 : 96, bottom: 6, containLabel: true },
       legend: { top: 0, left: 0, right: 0, ...ct.legend },
       tooltip: {
         ...ct.tooltip, trigger: 'axis', axisPointer: { type: 'shadow' },
@@ -31,7 +33,7 @@ export default function DisturbancesView() {
         formatter: (ps: any[]) => `<div style="font-weight:600;margin-bottom:3px">${ps[0].axisValue}</div>${ps.map((p) => `${p.marker}${p.seriesName}: <b class="tnum">${fmtNum(p.value, lang, 1)}</b>`).join('<br/>')}<div style="margin-top:4px;border-top:1px solid ${ct.line};padding-top:3px" class="tnum">${t('common.total')}: <b>${fmtNum(ps.reduce((s, p) => s + (p.value || 0), 0), lang, 1)}</b></div>`,
       },
       xAxis: { type: 'category', data: ys, ...ct.axis, axisLabel: { color: ct.muted, fontSize: 10 }, splitLine: { show: false } },
-      yAxis: { type: 'value', ...ct.axis, axisLabel: { color: ct.muted, fontSize: 10 }, name: lang === 'ru' ? 'млн га' : 'M ha', nameTextStyle: { color: ct.muted, fontSize: 10 } },
+      yAxis: { type: 'value', ...ct.axis, axisLabel: { color: ct.muted, fontSize: 10 } },
       series: REG6.map((r, i) => ({
         name: groupName(r), type: 'bar', stack: 'fire', barMaxWidth: 28,
         data: f[fireType].byRegion[r],
@@ -43,7 +45,7 @@ export default function DisturbancesView() {
         } : undefined,
       })),
     };
-  }, [di, fireType, lang, ct, groupName, t]);
+  }, [di, fireType, lang, ct, groupName, t, wide]);
 
   const fireStats = di?.fire.stats[fireType];
   const fireCsv = di ? {
@@ -99,19 +101,19 @@ export default function DisturbancesView() {
     const colors: Record<string, string> = { insects: ct.colors.sage, diseases: ct.colors.sand, weather: ct.colors.blue };
     proc: {
       const line = (k: string, primary: boolean) => ({
-        name: t(`disturbances.distTypes.${k}`), type: 'line', data: di.annualSeries[k].world, smooth: 0.25, symbol: 'circle', symbolSize: primary ? 5 : 3,
+        name: t(`disturbances.distTypes.${k}`), type: 'line', data: di.annualSeries[k].world, smooth: false, symbol: 'circle', symbolSize: primary ? 5 : 3,
         lineStyle: { width: primary ? 2.8 : 1.4, color: colors[k], opacity: primary ? 1 : 0.45 }, itemStyle: { color: colors[k], opacity: primary ? 1 : 0.45 }, z: primary ? 5 : 2,
       });
       return {
-        grid: { left: 8, right: 16, top: 36, bottom: 6, containLabel: true },
-        legend: { top: 0, left: 0, ...ct.legend },
+        grid: { left: 8, right: 16, top: wide ? 46 : 68, bottom: 24, containLabel: true },
+        legend: { top: 0, left: 0, right: 0, ...ct.legend },
         tooltip: { ...ct.tooltip, trigger: 'axis', valueFormatter: (v: any) => `${fmtNum(v, lang, 0)} ${lang === 'ru' ? 'тыс. га' : 'k ha'}` },
         xAxis: { type: 'category', data: years, boundaryGap: false, ...ct.axis, axisLabel: { color: ct.muted, fontSize: 10 }, splitLine: { show: false } },
-        yAxis: { type: 'value', scale: true, ...ct.axis, axisLabel: { color: ct.muted, fontSize: 10, formatter: (v: number) => fmtNum(v, lang, 0) }, name: lang === 'ru' ? 'тыс. га' : 'k ha', nameTextStyle: { color: ct.muted, fontSize: 10 } },
+        yAxis: { type: 'value', scale: true, ...ct.axis, axisLabel: { color: ct.muted, fontSize: 10, formatter: (v: number) => fmtNum(v, lang, 0) } },
         series: ['insects', 'diseases', 'weather'].map((k) => line(k, k === seriesType)),
       };
     }
-  }, [di, seriesType, lang, ct, t]);
+  }, [di, seriesType, lang, ct, t, wide]);
 
   const seriesCsv = di ? {
     filename: `fra2025_disturbances_series_2002_2020_${lang}`,
@@ -140,8 +142,8 @@ export default function DisturbancesView() {
           className="xl:col-span-7"
           title={t('disturbances.fireTitle')}
           subtitle={`${t('disturbances.fireAvg', { avg: fmtNum(fireStats.average, lang, 1), countries: fireStats.countries })}${fireType === 'forest' && fireStats.max.year === 2015 ? ` · ${t('disturbances.firePeak', { value: fmtNum(fireStats.max.value, lang, 1) })}` : ''}`}
-          source={fireType === 'forest' ? 'Fig. 46, p. 128' : 'Fig. 45, p. 127'}
-          page={fireType === 'forest' ? 128 : 127}
+          source={fireType === 'forest' ? 'Fig. 46, p. 108' : 'Fig. 45, p. 107'}
+          page={fireType === 'forest' ? 108 : 107}
           coverage={di.coverage[fireType === 'forest' ? 'fire_forest' : 'fire_land']}
           option={fireOption}
           height={350}
@@ -153,7 +155,7 @@ export default function DisturbancesView() {
           className="xl:col-span-5"
           title={t('disturbances.fireDomainTitle')}
           subtitle={t('disturbances.fireDomainSub')}
-          source="Fire section, p. 128; Key findings"
+          source="Fire section, p. 108; Key findings"
           option={domainOption}
           height={350}
           csv={domainCsv}
@@ -177,7 +179,7 @@ export default function DisturbancesView() {
               </div>
               <div className="tnum text-[19px] font-semibold leading-tight">{t(`disturbances.extremes.${k}.value`)}</div>
               <p className="text-[12px] leading-snug text-muted">{t(`disturbances.extremes.${k}.text`)}</p>
-              <span className="mt-auto pt-1 text-[10.5px] text-muted/80">2023 · FRA 2025, p. 108</span>
+              <span className="mt-auto pt-1 text-[10.5px] text-muted/80">2023 · FRA 2025, p. 88</span>
             </div>
           ))}
         </div>
@@ -188,7 +190,7 @@ export default function DisturbancesView() {
           className="xl:col-span-5"
           title={t('disturbances.distTitle')}
           subtitle={t('disturbances.distSub')}
-          source="Tables 81, 83, 85, pp. 124–126"
+          source="Tables 81, 83, 85, pp. 104–106"
           coverage={[di.coverage.insects, di.coverage.diseases, di.coverage.weather]}
           option={distOption}
           height={280}
