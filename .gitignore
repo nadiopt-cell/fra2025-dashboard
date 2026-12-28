@@ -1,0 +1,17 @@
+﻿# dependencies / build
+node_modules/
+dist/
+test-results/
+playwright-report/
+*.log
+
+# local raw sources (report PDF, bulk CSV, extracted text, screenshots)
+raw/
+cd6709en.pdf
+
+# task inputs kept locally
+fao_fra_2025.md
+референс.jpg
+
+__pycache__/
+*.pyc

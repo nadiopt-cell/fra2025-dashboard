@@ -1,0 +1,442 @@
+{
+ "app": {
+  "title": "Global forests — FRA 2025",
+  "subtitle": "FAO Global Forest Resources Assessment 2025: extent, carbon, fires and governance",
+  "heroKicker": "FAO Global Forest Resources Assessment 2025",
+  "badge": "Independent adaptation · CC BY 4.0",
+  "loading": "Loading data…",
+  "loadError": "Failed to load data",
+  "retry": "Retry",
+  "footerNote": "Independent adaptation of FAO FRA 2025 data under CC BY 4.0. Not an official FAO publication; the FAO logo is not used.",
+  "footerSource": "Source: FAO. 2025. Global Forest Resources Assessment 2025. Rome. doi:10.4060/cd6709en",
+  "footerLicense": "Licensed under CC BY 4.0",
+  "footerCert": "FAO elearning Academy certificate",
+  "footerBuilt": "Build",
+  "footerData": "Data: FRA Online Platform (bulk download)"
+ },
+ "nav": {
+  "overview": "Overview",
+  "extent": "Extent & deforestation",
+  "carbon": "Characteristics & carbon",
+  "disturbances": "Disturbances & fire",
+  "governance": "Governance & restoration",
+  "methodology": "About the data"
+ },
+ "header": {
+  "region": "Region",
+  "regionHint": "Focus for trend charts",
+  "russia": "Russian Federation separate from Europe",
+  "russiaTitle": "FAO analytical convention: European indicators excluding the Russian Federation",
+  "theme": "Theme",
+  "light": "Light",
+  "dark": "Dark",
+  "lang": "Language",
+  "about": "About"
+ },
+ "groups": {
+  "World": "World",
+  "Africa": "Africa",
+  "Asia": "Asia",
+  "Europe": "Europe",
+  "North and Central America": "North and Central America",
+  "Oceania": "Oceania",
+  "South America": "South America",
+  "Eastern and Southern Africa": "Eastern and Southern Africa",
+  "Northern Africa": "Northern Africa",
+  "Western and Central Africa": "Western and Central Africa",
+  "East Asia": "East Asia",
+  "South and Southeast Asia": "South and Southeast Asia",
+  "Western and Central Asia": "Western and Central Asia",
+  "Caribbean": "Caribbean",
+  "Central America": "Central America",
+  "North America": "North America",
+  "Europe_excl_RU": "Europe excl. Russian Federation"
+ },
+ "common": {
+  "world": "World",
+  "countries": "countries",
+  "coverageBadge": "Coverage",
+  "coverageLine": "{{countries}} countries/areas · {{share}}% of forest area",
+  "coverageLineNoShare": "{{countries}} countries/areas",
+  "refYear": "year",
+  "source": "Source",
+  "png": "PNG",
+  "csv": "CSV",
+  "noData": "no data",
+  "ns": "n.s.",
+  "all": "All",
+  "subregion": "Subregion",
+  "peak": "Peak",
+  "total": "Total",
+  "share": "Share",
+  "avg": "Average",
+  "min": "Minimum",
+  "max": "Maximum",
+  "year": "Year",
+  "exported": "Export",
+  "close": "Close"
+ },
+ "kpi": {
+  "forestArea": {
+   "label": "Forest area",
+   "sub": "32% of land · 0.50 ha per person"
+  },
+  "forestShare": {
+   "label": "Share of land",
+   "sub": "Forest cover of the planet"
+  },
+  "netChange": {
+   "label": "Net change",
+   "sub": "annual average, 2015–2025"
+  },
+  "primary": {
+   "label": "Primary forest",
+   "sub": "{{share}}% of all forest · 85% coverage"
+  },
+  "carbon": {
+   "label": "Forest carbon",
+   "sub": "5 pools · {{perHa}} t/ha"
+  },
+  "protected": {
+   "label": "Forest in protected areas",
+   "sub": "{{share}}% of forest area"
+  },
+  "growingStock": {
+   "label": "Growing stock",
+   "sub": "{{perHa}} m³/ha"
+  },
+  "planted": {
+   "label": "Planted forest",
+   "sub": "7.5% of all forest"
+  },
+  "owl": {
+   "label": "Other wooded land",
+   "sub": "OWL, FAO estimate"
+  }
+ },
+ "overview": {
+  "mapTitle": "World forests by country",
+  "mapSub": "Pick a layer — the map is recomputed for 236 countries and areas",
+  "layerLabel": "Map layer",
+  "mapNote": "Boundaries and names follow the simplified world-atlas base and do not imply any opinion on the part of FAO concerning the legal status of territories.",
+  "mapSource": "Country data: FRA Online Platform; layers: Table 2, Table 6, Table 44, Table 71, Table 18.",
+  "noDataMap": "No data",
+  "layers": {
+   "forestPct": {
+    "label": "Forest cover",
+    "sub": "Forest area as % of land, 2025",
+    "unit": "%"
+   },
+   "netChange": {
+    "label": "Net change",
+    "sub": "Average annual net change in forest area, 2015–2025",
+    "unit": "1000 ha/yr"
+   },
+   "growingStockPerHa": {
+    "label": "Growing stock",
+    "sub": "Growing stock per hectare of forest, 2025",
+    "unit": "m³/ha"
+   },
+   "protectedPct": {
+    "label": "Protected forest",
+    "sub": "Share of forest area in protected areas, 2025",
+    "unit": "%"
+   },
+   "primaryPct": {
+    "label": "Primary forest",
+    "sub": "Share of primary forest in forest area, 2025",
+    "unit": "%"
+   }
+  },
+  "climateTitle": "Climatic domains",
+  "climateSub": "Distribution of global forest area, 2025",
+  "climateNote": "Shares from the JRC/FAO forest cover map (Fig. 2); sums may differ from 100% because of rounding.",
+  "topTitle": "Top 10 countries",
+  "topSub": "Ranking by the selected metric, 2025",
+  "topMetrics": {
+   "area": "Forest area",
+   "loss": "Net loss 2015–2025",
+   "gain": "Net gain 2015–2025",
+   "growingStock": "Growing stock",
+   "primary": "Primary forest"
+  },
+  "russiaTitle": "Russian Federation in figures",
+  "russiaSub": "The largest forest country: 20% of world forests and 26% of primary forest",
+  "russiaArea": "Forest area, 2025",
+  "russiaPrimary": "Primary forest",
+  "russiaGS": "Growing stock",
+  "russiaSW": "Soil and water protection forest",
+  "russiaSWSub": "{{share}}% of the world total",
+  "russiaNet": "Net gain 2015–2025",
+  "russiaNote": "Sources: Tables 2, 20, 36, 37, 62; FRA 2025 country data.",
+  "extrasTitle": "A few more numbers",
+  "extrasSub": "Additional global estimates for 2025"
+ },
+ "extent": {
+  "trendTitle": "Forest area dynamics, 1990–2025",
+  "trendSub": "{{focus}} · click the legend to hide a series",
+  "trendSubWorld": "World and 6 FAO regions",
+  "netTitle": "Net change by region",
+  "netSub": "Average annual change, selected period",
+  "periodLabel": "Period",
+  "dynamicsTitle": "Deforestation and forest expansion",
+  "dynamicsSub": "Switch between data views",
+  "modes": {
+   "gross": "World: expansion vs deforestation",
+   "region": "Deforestation by region",
+   "domain": "By climatic domain"
+  },
+  "grossSeries": {
+   "expansion": "Forest expansion",
+   "deforestation": "Deforestation"
+  },
+  "grossNote": "Estimates include FAO modelling and do not have to add up to net change (Table 6). Between 1990 and 2025 about 489 million ha of forest was lost through deforestation; 88% in the tropics.",
+  "cumulative": "Lost since 1990",
+  "tropicalShare": "in the tropics",
+  "boxTitle": "Why net change is not deforestation",
+  "boxText": "Net change (Table 6) is the arithmetic difference in forest area over a period for all 236 countries. Deforestation and expansion (Table 10, Fig. 7) are reported separately: they include FAO estimates for gaps and may be incomplete. That is why −10.9 and +6.78 million ha/yr in 2015–2025 do not sum to −4.12 million ha/yr.",
+  "regionNote": "Table 10: gross deforestation reported by countries; includes FAO estimates.",
+  "domainNote": "Table 9: deforestation rate by climatic domain, million ha/yr.",
+  "owlTitle": "Other wooded land and other land with tree cover",
+  "owlSub": "OWL, 2025 · {{value}} million ha in total; estimated from reporting countries",
+  "owlTrend": "OWL dynamics, 1990–2025",
+  "owlWarn": "OWL and other land with tree cover data come from fewer countries and include FAO estimates — compare regions with caution.",
+  "otherTreeTitle": "Other land with tree cover by category, 2025",
+  "otherTreeSub": "Regional sums, million ha; category coverage is incomplete",
+  "categories": {
+   "palms": "Palms",
+   "treeOrchards": "Tree orchards",
+   "agroforestry": "Agroforestry",
+   "urban": "Trees in urban settings",
+   "other": "Other"
+  },
+  "subregionFocus": "Subregion focus",
+  "allRegions": "All regions",
+  "netPct": "% per year",
+  "focusWorld": "World"
+ },
+ "carbon": {
+  "compTitle": "Composition of world forests",
+  "compSub": "Primary, other natural, plantation and other planted forest, 2025",
+  "compPrimary": "Primary",
+  "compNatural": "Other natural",
+  "compPlantation": "Plantation",
+  "compOtherPlanted": "Other planted",
+  "compNote": "Categories are sums of country reports; primary forest is part of naturally regenerating forest. Primary forest coverage is 85% of forest area — see the badge.",
+  "introTitle": "Introduced species",
+  "introSub": "Share of plantation forest composed of introduced species, 2025",
+  "compByRegion": "Forest composition by region, %",
+  "gsTitle": "Growing stock by region",
+  "gsSub": "Total and per hectare, 2025 · global total includes FAO estimates",
+  "gsPrimaryCallout": "Primary forest: {{value}} million m³ (33% of world growing stock), 176 m³/ha",
+  "gsTotal": "Growing stock, million m³",
+  "gsPerHa": "m³/ha",
+  "gsPrimaryShort": "of which primary",
+  "gsTrendTitle": "Growing stock, 1990–2025",
+  "gsSeriesTotal": "Growing stock, million m³",
+  "gsSeriesPerHa": "Per hectare, m³/ha",
+  "bioTitle": "Forest biomass: three pools",
+  "bioSub": "Aboveground, belowground biomass and deadwood, 2025",
+  "bioPools": {
+   "ag": "Aboveground",
+   "bg": "Belowground",
+   "dw": "Deadwood"
+  },
+  "carbonTitle": "Carbon in five pools",
+  "carbonSub": "Forest carbon stock, 2025 · {{value}} million t ({{perHa}} t/ha)",
+  "pools": {
+   "soil": "Soil",
+   "ag": "Aboveground biomass",
+   "bg": "Belowground biomass",
+   "litter": "Litter",
+   "dw": "Deadwood"
+  },
+  "trendTitle": "Biomass and carbon, 1990–2025",
+  "trendSub": "World totals from Tables 50 and 55",
+  "trendBiomass": "Biomass",
+  "trendCarbon": "Carbon",
+  "specialTitle": "Special ecosystems",
+  "specialSub": "Mangroves, bamboo forest and rubber plantations, 2025",
+  "special": {
+   "mangroves": "Mangroves",
+   "bamboo": "Bamboo forest",
+   "rubber": "Rubber plantations"
+  },
+  "specialTop": "Largest countries, 2025",
+  "specialTrend": "Dynamics 1990–2025",
+  "perHa": "t/ha",
+  "shareOfWorld": "of world total",
+  "revisionsTitle": "Caution: revised national estimates",
+  "revisionsText": "Higher global estimates compared with previous FRA assessments reflect revised national inventories (Russian Federation, USA, Canada, Democratic Republic of the Congo and others). FAO filled gaps with estimates, so sums of country reports can be lower than the report totals.",
+  "coverageNote": "Global totals and regional series come from report tables (including FAO estimates); forest composition and special ecosystems are sums of country reports."
+ },
+ "disturbances": {
+  "fireTitle": "Area affected by fire, 2007–2019",
+  "fireSub": "Bars by region; switch between forest and all land",
+  "fireForest": "Forest",
+  "fireLand": "All land",
+  "firePeak": "2015 peak: {{value}} million ha of forest",
+  "fireAvg": "2007–2019 average: {{avg}} million ha/yr ({{countries}} countries)",
+  "firePeakLabel": "Peak",
+  "fireDomainTitle": "Forest area affected by fire by climatic domain, 2019",
+  "fireDomainSub": "Shares of burned forest area",
+  "fireDomainNote": "Shares are rounded; 79% was in the subtropical domain (Key findings, Fire).",
+  "extremesTitle": "Extreme fires of 2023",
+  "extremesSub": "Highlights from the Fire section of the FRA 2025 report",
+  "extremes": {
+   "canada": {
+    "title": "Canada",
+    "value": "14.6 million ha",
+    "text": "A record forest area burned in the country; more than 232,000 people were evacuated."
+   },
+   "chile": {
+    "title": "Chile",
+    "value": "288,000 ha",
+    "text": "Ten times the long-term (2000–2020) average; 131 people died."
+   },
+   "greece": {
+    "title": "Greece and the EU",
+    "value": "Largest EU wildfire on record",
+    "text": "The EU's largest-ever recorded wildfire; major fires also occurred in western Amazonia and northern South America."
+   },
+   "hawaii": {
+    "title": "Hawaii",
+    "value": "102 deaths",
+    "text": "Disastrous fires in Hawaii in 2023."
+   }
+  },
+  "distTitle": "Insects, diseases and severe weather, 2020",
+  "distSub": "Forest area affected by disturbances, reported by 60, 47 and 48 countries",
+  "distTypes": {
+   "insects": "Insects",
+   "diseases": "Diseases",
+   "weather": "Severe weather"
+  },
+  "seriesTitle": "Disturbance dynamics, 2002–2020",
+  "seriesSub": "World sums of reporting countries · {{type}}",
+  "rangeLabel": "2002–2020 range",
+  "degradationTitle": "Forest degradation: national definitions",
+  "degradationSub": "59 countries and areas with an official definition · Table 87",
+  "degradationCountries": "countries and areas",
+  "degradationShare": "of global forest area",
+  "degradationMain": "main criterion",
+  "degradationMainLabel": "change in forest structure or decrease in forest canopy",
+  "degradationMonitor": "monitoring degradation: {{n}} of {{total}} countries that submitted definitions",
+  "degradationCriteriaTitle": "Criteria used in national definitions",
+  "degradationCriteriaNote": "FRA 2025 country data ({{n}} countries with a definition); the report analyses 74 definitions and gives 68% for the main criterion.",
+  "noteDouble": "Possible double counting in Canada (insects and diseases); the USA did not report some disturbances in 2020. Coverage is incomplete — see badges.",
+  "noteFire": "Fire estimates are restricted to 2007–2019 and to countries with complete series (168 countries — forest, 86% of world forest area; 152 countries — land, about 90%). Australia's forest fire area is used as a conservative proxy for its land area in Oceania."
+ },
+ "governance": {
+  "desigTitle": "Primary designation of forests, 2025",
+  "desigSub": "Structure of forest area by primary designation, % of regional forest area",
+  "cats": {
+   "production": "Production",
+   "multipleUse": "Multiple use",
+   "soilWater": "Soil and water protection",
+   "biodiversity": "Biodiversity conservation",
+   "social": "Social services",
+   "other": "Other / not specified"
+  },
+  "desigNote": "\"Other / not specified\" is the remainder to total forest area (other, none and unknown categories). Sources: Tables 56, 59, 62, 65, 68.",
+  "protectedTitle": "Forest protection and management",
+  "protectedSub": "Forest in protected areas and forest with long-term management plans, 2025",
+  "protected2025": "Forest in protected areas, 2025",
+  "mgmt2025": "Forest with management plans, 2025",
+  "trendTitle": "Dynamics 1990–2025",
+  "trendSub": "{{focus}}: forest in protected areas and with management plans, million ha",
+  "protectedSeries": "Forest in protected areas",
+  "mgmtSeries": "Forest with management plans",
+  "availability": "Availability",
+  "restorationTitle": "Forest restoration: commitments and results",
+  "restorationSub": "Committed area and restored forest, 2025 (Table 76)",
+  "restorationCommitted": "Committed",
+  "restorationRestored": "Restored",
+  "restorationPct": "delivered",
+  "restorationNote": "91 countries reported targets; Europe covers restoration after 2018 only; Oceania covers Fiji, New Caledonia and Samoa.",
+  "ownershipTitle": "Forest ownership, 2020",
+  "ownershipSub": "Public, private and other/unknown ownership, % of forest area (Table 77)",
+  "ownPrivate": "Private",
+  "ownPublic": "Public",
+  "ownOther": "Other / unknown",
+  "privateTypesTitle": "Private forest by type of owner, 2020",
+  "privateTypesSub": "Individuals, businesses, Indigenous Peoples and local communities, % of private forest",
+  "privateTypes": {
+   "individuals": "Individuals",
+   "business": "Business entities",
+   "indigenous": "Indigenous Peoples and local communities"
+  },
+  "rightsTitle": "Who manages public forests, 2020",
+  "rightsSub": "Holders of management rights, % of public forest area (Table 80)",
+  "rights": {
+   "publicAdmin": "Public administration",
+   "business": "Business entities",
+   "indigenous": "Indigenous Peoples and communities",
+   "other": "Other",
+   "unknown": "Unknown"
+  },
+  "rightsTrendTitle": "Management rights in public forests, 1990–2020",
+  "rightsTrendSub": "Pick a year — structure of rights holders by region, %",
+  "ownTrendTitle": "Forest ownership dynamics, 1990–2020",
+  "ownTrendSub": "Shares among reporting countries, %",
+  "toggleTitle": "\"Russian Federation separate from Europe\" effect",
+  "toggleText": "The header toggle recomputes European indicators without the Russian Federation, following FAO practice.",
+  "togglePrimary": "Primary forest share",
+  "togglePlanted": "Planted forest share",
+  "toggleProduction": "Production designation",
+  "togglePrivate": "Private ownership",
+  "inclRu": "Europe",
+  "exclRu": "Europe excl. RF",
+  "coverageOwnership": "Private ownership subcategories: 140 countries, 55% of forest area; management rights: 182 countries, 94%.",
+  "trendOwnershipRightsNote": "1990–2020 series are calculated from FRA 2025 country data; country coverage varies by year."
+ },
+ "methodology": {
+  "introTitle": "About the data and methods",
+  "introText": "The dashboard combines two complementary FRA 2025 sources: the report's global tables (aggregates and FAO estimates) and FRA Online Platform country data (bulk download for 236 countries and areas). Every number is generated by extract_data.py and checked by validate_data.py against the report anchors.",
+  "sourceTitle": "Primary source",
+  "sourceText": "FAO. 2025. Global Forest Resources Assessment 2025. Rome. ISBN 978-92-5-140082-1. DOI: 10.4060/cd6709en. CC BY 4.0. Original: fao.org/forest-resources-assessment. Data: fra-data.fao.org.",
+  "dataTitle": "How the files are organised",
+  "dataText": "metadata.json — version, licence, glossary and coverage matrix; overview.json — KPIs, climatic domains, top 10, map countries; extent.json — area, net change, deforestation, OWL; characteristics.json — composition, growing stock, biomass, carbon, special ecosystems; disturbances.json — fire, insects, diseases, weather, degradation; governance.json — designation, protected areas, management plans, restoration, ownership; tables.json — source tables for viewing and export.",
+  "licenseTitle": "Licence and citation",
+  "licenseText": "Data and the original report are licensed under Creative Commons Attribution 4.0 (CC BY 4.0). Please cite: FAO. 2025. Global Forest Resources Assessment 2025. Rome. https://doi.org/10.4060/cd6709en. This is an independent adaptation; it is not endorsed by or published by FAO.",
+  "certificateTitle": "FAO elearning Academy certificate",
+  "certificateText": "Certificate of the FRA 2025 course: verify authenticity on the FAO elearning Academy website.",
+  "disclaimerTitle": "Disclaimer",
+  "disclaimerText": "The designations and material on maps do not imply any opinion on the part of FAO concerning the legal status of any country, territory, city or area or of its authorities, or concerning the delimitation of its frontiers. Dotted lines represent approximate lines of control. The FAO logo is not used.",
+  "coverageTitle": "Data coverage matrix",
+  "coverageSub": "How many countries and how much forest area stand behind each indicator. Indicators with coverage below 95% are highlighted in terracotta and show a badge on charts.",
+  "coverageGroup": "Section",
+  "coverageVariable": "Indicator",
+  "coverageCountries": "Countries",
+  "coverageShare": "Share of forest area",
+  "coverageYear": "Year",
+  "coverageSource": "Table",
+  "tablesTitle": "Source tables",
+  "tablesSub": "Browse, search, sort and download CSV — values match the dashboard JSON files",
+  "tableSelect": "Table",
+  "search": "Search in table…",
+  "downloadCsv": "Download CSV",
+  "rowsCount": "rows: {{n}}",
+  "sortHint": "Click a column header to sort",
+  "sourceTable": "Source table",
+  "unit": "Units",
+  "glossaryTitle": "Glossary",
+  "glossarySub": "FRA 2025 terms, symbols and conventions",
+  "citationTitle": "How to cite",
+  "citationText": "FAO. 2025. Global Forest Resources Assessment 2025. Rome. https://doi.org/10.4060/cd6709en (data and original report — CC BY 4.0). Adaptation: FRA 2025 Interactive Explorer.",
+  "doiLabel": "DOI",
+  "platformLabel": "FRA Online Platform",
+  "certLabel": "Open certificate",
+  "groups": {
+   "extent": "Extent and change",
+   "characteristics": "Forest characteristics",
+   "carbon": "Growing stock, biomass, carbon",
+   "governance": "Designation, protected areas, ownership",
+   "disturbances": "Disturbances"
+  }
+ },
+ "footer": {
+  "independent": "Independent adaptation of FAO data · CC BY 4.0 licence",
+  "sources": "Primary source: FAO FRA 2025 (doi:10.4060/cd6709en) · FRA Online Platform"
+ }
+}
