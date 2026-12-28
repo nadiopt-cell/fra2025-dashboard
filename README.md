@@ -99,9 +99,15 @@ npm run test:e2e     # Playwright (использует установленны
 
 ## Деплой
 
-Workflow `.github/workflows/deploy.yml` запускается на `push` в `main` и `workflow_dispatch`:
-`validate` (Python-проверка данных) → `build` (Node 22, `npm ci && npm run build`, `upload-pages-artifact`) → `deploy` (`actions/deploy-pages`).
-В настройках репозитория источником GitHub Pages должен быть выбран **GitHub Actions**.
+- **Живой сайт:** https://nadiopt-cell.github.io/fra2025-dashboard/ — GitHub Pages, источник `gh-pages` (собранный `dist/`, ветка `gh-pages`).
+- **GitHub Actions (заготовка):** `.github/workflows/deploy.yml` (и его копия `docs/deploy.workflow.yml`) запускается на `push` в `main` и `workflow_dispatch` и выполняет цепочку `validate` (Python-проверка данных) → `build` (Node 22, `npm ci && npm run build`, `upload-pages-artifact`) → `deploy` (`actions/deploy-pages`). Чтобы включить этот способ, скопируйте `docs/deploy.workflow.yml` в `.github/workflows/deploy.yml`, отправьте его в репозиторий токеном с правом `workflow` и переключите источник Pages на **GitHub Actions**.
+
+Обновление сайта вручную (текущая схема):
+
+```bash
+npm run build
+# содержимое dist/ (включая .nojekyll) коммитится в ветку gh-pages
+```
 
 ## Лицензия и цитирование
 
